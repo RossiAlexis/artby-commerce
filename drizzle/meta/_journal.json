@@ -99,6 +99,13 @@
       "when": 1798465433466,
       "tag": "0013_cover_focus",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798469262357,
+      "tag": "0014_cover_framing",
+      "breakpoints": true
     }
   ]
 }

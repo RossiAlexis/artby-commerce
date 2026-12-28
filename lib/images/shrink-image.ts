@@ -41,6 +41,9 @@ export async function shrinkImage(file: File): Promise<File> {
   throw new Error("The image is still too large after shrinking.");
 }
 
+export const UNREADABLE_IMAGE =
+  "No pudimos leer esa imagen. Probá con un JPG o PNG.";
+
 type UploadFailure = { success: false; error: string };
 
 /**
@@ -55,10 +58,7 @@ export async function shrinkAndUpload<Result extends { success: true }>(
   try {
     image = await shrinkImage(file);
   } catch {
-    return {
-      success: false,
-      error: "No pudimos leer esa imagen. Probá con un JPG o PNG.",
-    };
+    return { success: false, error: UNREADABLE_IMAGE };
   }
 
   const formData = new FormData();

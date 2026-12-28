@@ -1,104 +1,133 @@
 "use client";
 
-import { useState } from "react";
-import { SiteSettingsImageUpload } from "@/components/admin/site-settings-image-upload";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  updateCoverFramingAction,
+  uploadSiteSettingsImageAction,
+} from "@/app/actions/admin-site-settings";
+import { CoverCrop } from "@/components/admin/cover-crop";
+import { CoverFramingDialog } from "@/components/admin/cover-framing-dialog";
+import { Button } from "@/components/ui/button";
+import { CENTERED, type CoverFraming } from "@/lib/cover-framing";
+import {
+  shrinkAndUpload,
+  shrinkImage,
+  UNREADABLE_IMAGE,
+} from "@/lib/images/shrink-image";
+import { IMAGE_ACCEPT } from "@/lib/images/upload-limits";
 
-const CENTER = { x: 50, y: 50 };
-const KEY_STEP = 5;
-
-// The hero is as wide as the screen and 75% of its height.
-const PREVIEWS = [
-  { label: "Computadora", className: "aspect-[1440/675] w-60" },
-  { label: "Celular", className: "aspect-[390/633] w-[70px]" },
-];
-
-const clampPercent = (value: number) =>
-  Math.min(100, Math.max(0, Math.round(value)));
+/** What the dialog is framing: the published cover, or a photo not uploaded yet. */
+type Editing = { kind: "current" } | { kind: "new"; file: File; url: string };
 
 export function CoverImageField({
   imageUrl,
-  initialFocus,
+  framing,
+  tagline,
 }: {
   imageUrl: string;
-  initialFocus: { x: number; y: number };
+  framing: CoverFraming;
+  tagline: string;
 }) {
-  const [focus, setFocus] = useState(initialFocus);
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [isReading, setIsReading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function moveFocus(x: number, y: number) {
-    setFocus({ x: clampPercent(x), y: clampPercent(y) });
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files?.[0];
+    event.target.value = "";
+    if (!picked) return;
+
+    setError(null);
+    setIsReading(true);
+    try {
+      const file = await shrinkImage(picked);
+      setEditing({ kind: "new", file, url: URL.createObjectURL(file) });
+    } catch {
+      setError(UNREADABLE_IMAGE);
+    } finally {
+      setIsReading(false);
+    }
   }
 
-  function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    moveFocus(
-      ((event.clientX - box.left) / box.width) * 100,
-      ((event.clientY - box.top) / box.height) * 100,
-    );
+  function closeDialog() {
+    if (editing?.kind === "new") URL.revokeObjectURL(editing.url);
+    setEditing(null);
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    const step = {
-      ArrowLeft: [-KEY_STEP, 0],
-      ArrowRight: [KEY_STEP, 0],
-      ArrowUp: [0, -KEY_STEP],
-      ArrowDown: [0, KEY_STEP],
-    }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    moveFocus(focus.x + step[0], focus.y + step[1]);
+  async function save(target: Editing, next: CoverFraming) {
+    const result =
+      target.kind === "new"
+        ? await shrinkAndUpload(target.file, (formData) =>
+            uploadSiteSettingsImageAction("cover", formData, next),
+          )
+        : await updateCoverFramingAction(next).catch(() => ({
+            success: false as const,
+            error: "No se pudo guardar. Revisá tu conexión e intentá de nuevo.",
+          }));
+    if (!result.success) return result.error;
+    toast.success("Portada actualizada.");
+    router.refresh();
+    return null;
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <SiteSettingsImageUpload
-        field="cover"
-        changeLabel="Cambiar imagen"
-        onUploaded={() => setFocus(CENTER)}
-        preview={
-          <button
-            type="button"
-            aria-label="Elegir la parte importante de la imagen"
-            onPointerDown={handlePointerDown}
-            onKeyDown={handleKeyDown}
-            className="relative block max-w-full shrink-0 cursor-crosshair border border-[#e2d8ce]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview at its natural proportions */}
-            <img
-              src={imageUrl}
-              alt=""
-              draggable={false}
-              className="block max-h-60 max-w-full"
-            />
-            <span
-              className="border-primary pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white/60"
-              style={{ left: `${focus.x}%`, top: `${focus.y}%` }}
-            />
-          </button>
-        }
-      />
-      <input type="hidden" name="coverFocusX" value={focus.x} />
-      <input type="hidden" name="coverFocusY" value={focus.y} />
-      <p className="text-[12px] text-[#7c756f]">
-        Tocá la parte más importante de la imagen. Así se va a ver recortada.
-        Después guardá los cambios.
-      </p>
+    <div className="flex flex-col gap-3">
       <div className="flex items-end gap-4">
-        {PREVIEWS.map(({ label, className }) => (
-          <figure key={label} className="flex flex-col gap-1">
-            {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview */}
-            <img
-              src={imageUrl}
-              alt=""
-              data-preview={label}
-              className={`border border-[#e2d8ce] object-cover ${className}`}
-              style={{ objectPosition: `${focus.x}% ${focus.y}%` }}
-            />
-            <figcaption className="text-[12px] text-[#7c756f]">
-              {label}
-            </figcaption>
-          </figure>
-        ))}
+        <div className="relative aspect-[1440/675] w-60 overflow-hidden border border-[#e2d8ce]">
+          <CoverCrop imageUrl={imageUrl} framing={framing.desktop} />
+        </div>
+        <div className="relative aspect-[390/633] w-[70px] overflow-hidden border border-[#e2d8ce]">
+          <CoverCrop imageUrl={imageUrl} framing={framing.mobile} />
+        </div>
       </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isReading}
+          onClick={() => fileInputRef.current?.click()}
+          className="border-primary text-primary hover:bg-primary/5"
+        >
+          {isReading ? "Abriendo…" : "Cambiar imagen"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setEditing({ kind: "current" })}
+        >
+          Ajustar encuadre
+        </Button>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className="hidden"
+        onChange={handleFileChange}
+      />
+      {error && <p className="text-destructive text-xs">{error}</p>}
+      {editing && (
+        <CoverFramingDialog
+          imageUrl={editing.kind === "new" ? editing.url : imageUrl}
+          tagline={tagline}
+          initialFraming={
+            editing.kind === "new"
+              ? { desktop: CENTERED, mobile: CENTERED }
+              : framing
+          }
+          confirmLabel={
+            editing.kind === "new" ? "Usar esta imagen" : "Guardar encuadre"
+          }
+          onConfirm={(next) => save(editing, next)}
+          onClose={closeDialog}
+        />
+      )}
     </div>
   );
 }

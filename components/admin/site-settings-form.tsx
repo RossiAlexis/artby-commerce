@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { framingFromColumns } from "@/lib/cover-framing";
 import type { SiteSettings } from "@/lib/db/site-settings";
 
 export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
@@ -25,8 +26,6 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
     const input: SiteSettingsFormInput = {
       announcementBar: String(formData.get("announcementBar") ?? ""),
       heroTagline: String(formData.get("heroTagline") ?? ""),
-      coverFocusX: Number(formData.get("coverFocusX")),
-      coverFocusY: Number(formData.get("coverFocusY")),
       aboutTitle: String(formData.get("aboutTitle") ?? ""),
       aboutDescription: String(formData.get("aboutDescription") ?? ""),
       postPurchaseMessage: String(formData.get("postPurchaseMessage") ?? ""),
@@ -75,14 +74,12 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         <Field
           id="coverImage"
           label="Imagen del hero"
-          hint="Mejor una foto horizontal de 2400 × 1350 px o más. Se recorta distinto en computadora y en celular. Si pesa mucho, la achicamos al subirla."
+          hint="Mejor una foto horizontal de 2400 × 1350 px o más. Al elegirla vas a poder acomodarla para computadora y para celular antes de publicarla."
         >
           <CoverImageField
             imageUrl={settings.coverImageUrl}
-            initialFocus={{
-              x: settings.coverFocusX,
-              y: settings.coverFocusY,
-            }}
+            framing={framingFromColumns(settings)}
+            tagline={settings.heroTagline}
           />
         </Field>
       </section>

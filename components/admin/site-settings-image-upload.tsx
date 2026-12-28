@@ -14,12 +14,10 @@ export function SiteSettingsImageUpload({
   field,
   preview,
   changeLabel,
-  onUploaded,
 }: {
   field: SiteSettingsImageField;
   preview: React.ReactNode;
   changeLabel: string;
-  onUploaded?: () => void;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -43,7 +41,6 @@ export function SiteSettingsImageUpload({
         setError(result.error);
         return;
       }
-      onUploaded?.();
       router.refresh();
     });
   }

@@ -3,6 +3,7 @@ import {
   boolean,
   doublePrecision,
   integer,
+  real,
   jsonb,
   pgTable,
   primaryKey,
@@ -69,10 +70,14 @@ export const artworkPhotosRelations = relations(artworkPhotos, ({ one }) => ({
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),
   coverImageUrl: text("cover_image_url").notNull(),
-  // Which point of the cover stays in view when the hero crops it, as
-  // percentages from the left and top.
-  coverFocusX: integer("cover_focus_x").notNull().default(50),
-  coverFocusY: integer("cover_focus_y").notNull().default(50),
+  // How the hero frames the cover on computers and on phones (see
+  // lib/cover-framing.ts).
+  coverFocusX: real("cover_focus_x").notNull().default(50),
+  coverFocusY: real("cover_focus_y").notNull().default(50),
+  coverZoom: real("cover_zoom").notNull().default(1),
+  coverMobileFocusX: real("cover_mobile_focus_x").notNull().default(50),
+  coverMobileFocusY: real("cover_mobile_focus_y").notNull().default(50),
+  coverMobileZoom: real("cover_mobile_zoom").notNull().default(1),
   heroTagline: text("hero_tagline").notNull(),
   // Shown in the site's top announcement bar. Nullable — the bar is hidden
   // entirely when unset, unlike the other homepage copy fields.

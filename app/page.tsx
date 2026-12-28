@@ -5,6 +5,7 @@ import { ScrollToHash } from "@/components/homepage/scroll-to-hash";
 import { SiteFooter } from "@/components/homepage/site-footer";
 import { SiteHeader } from "@/components/homepage/site-header";
 import { VipListSection } from "@/components/homepage/vip-list-section";
+import { framingFromColumns } from "@/lib/cover-framing";
 import { getFeaturedArtworks } from "@/lib/db/artworks";
 import { getSiteSettings } from "@/lib/db/site-settings";
 
@@ -25,8 +26,7 @@ export default async function Home() {
       <div className="flex-1">
         <HeroSection
           coverImageUrl={settings.coverImageUrl}
-          coverFocusX={settings.coverFocusX}
-          coverFocusY={settings.coverFocusY}
+          framing={framingFromColumns(settings)}
           heroTagline={settings.heroTagline}
         />
         <div className="lg:px-30">
