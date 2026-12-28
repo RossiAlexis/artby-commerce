@@ -26,13 +26,16 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function PhotoFrame({
   label,
   className,
+  shape,
   imageUrl,
   framing,
   onChange,
   children,
 }: {
   label: string;
-  className: string;
+  className?: string;
+  /** Width over height. */
+  shape: number;
   imageUrl: string;
   framing: Framing;
   onChange: (update: (current: Framing) => Framing) => void;
@@ -104,9 +107,10 @@ export function PhotoFrame({
         onPointerCancel={handlePointerEnd}
         onKeyDown={handleKeyDown}
         className={cn(
-          "focus-visible:ring-primary relative cursor-grab touch-none overflow-hidden rounded-[6px] bg-[#d9d7d5] outline-none select-none focus-visible:ring-2 active:cursor-grabbing",
+          "focus-visible:ring-primary relative w-full cursor-grab touch-none overflow-hidden rounded-[6px] bg-[#d9d7d5] outline-none select-none focus-visible:ring-2 active:cursor-grabbing",
           className,
         )}
+        style={{ aspectRatio: shape }}
       >
         <FramedPhoto imageUrl={imageUrl} framing={framing} />
         {children}

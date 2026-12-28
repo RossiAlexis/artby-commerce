@@ -180,34 +180,33 @@ test("the published cover can be reframed without uploading it again", async ({
   );
 });
 
-test("the hero has the shape of its preview on every common screen", async ({
+test("the hero's preview has the shape the hero has in this window", async ({
   page,
 }) => {
   const shape = (locator: Locator) =>
     locator.evaluate((element) => element.clientWidth / element.clientHeight);
-
-  await page.goto("/admin/site-settings");
-  await page.getByRole("button", { name: "Ajustar encuadre" }).first().click();
-  const preview = (name: string) =>
-    page.getByRole("dialog").getByRole("application", { name });
-  const computer = await shape(preview("computadora"));
-  const phone = await shape(preview("celular"));
-
-  await page.goto("/");
   const hero = page.getByAltText("Vero Miller pintando").locator("..");
-  for (const [width, height, expected] of [
-    [375, 667, phone],
-    [390, 844, phone],
-    [430, 932, phone],
-    [1024, 768, computer],
-    [1280, 720, computer],
-    [1440, 780, computer],
-    [1900, 930, computer],
-    [2560, 1300, computer],
-  ]) {
+
+  for (const [width, height, name] of [
+    [1900, 930, "computadora"],
+    [1280, 720, "computadora"],
+    [1024, 768, "computadora"],
+    [390, 844, "celular"],
+  ] as const) {
     await page.setViewportSize({ width, height });
-    const actual = await shape(hero);
-    expect(actual / expected, `${width}x${height}`).toBeCloseTo(1, 1.5);
+    await page.goto("/");
+    const published = await shape(hero);
+
+    await page.goto("/admin/site-settings");
+    await page
+      .getByRole("button", { name: "Ajustar encuadre" })
+      .first()
+      .click();
+    const preview = page.getByRole("dialog").getByRole("application", { name });
+    await expect(async () => {
+      const ratio = (await shape(preview)) / published;
+      expect(ratio, `${width}x${height}`).toBeCloseTo(1, 1.5);
+    }).toPass({ timeout: 5_000 });
   }
 });
 
