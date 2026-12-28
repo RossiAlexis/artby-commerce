@@ -16,9 +16,7 @@ import {
   setArtworkFlags,
   updateArtwork,
 } from "@/lib/db/artworks-admin";
-
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+import { imageUploadError } from "@/lib/images/upload-limits";
 
 const artworkFieldsSchema = z.object({
   title: z.string().trim().min(1),
@@ -49,7 +47,10 @@ export async function createArtworkAction(
   await requireAdminAction();
   const parsed = artworkFieldsSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Please fill in all fields correctly." };
+    return {
+      success: false,
+      error: "Revisá los campos: falta completar alguno.",
+    };
   }
 
   const artwork = await createArtwork(parsed.data);
@@ -64,7 +65,10 @@ export async function updateArtworkAction(
   await requireAdminAction();
   const parsed = artworkFieldsSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Please fill in all fields correctly." };
+    return {
+      success: false,
+      error: "Revisá los campos: falta completar alguno.",
+    };
   }
 
   const artwork = await updateArtwork(id, parsed.data);
@@ -135,17 +139,14 @@ export async function uploadArtworkPhotoAction(
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return { success: false, error: "No file was given." };
+    return { success: false, error: "No recibimos ningún archivo." };
   }
-  if (!ALLOWED_PHOTO_TYPES.has(file.type)) {
-    return { success: false, error: "Photos must be JPEG, PNG, or WebP." };
-  }
-  if (file.size > MAX_PHOTO_BYTES) {
-    return { success: false, error: "Photos must be under 10 MB." };
-  }
+  const invalid = imageUploadError(file);
+  if (invalid) return { success: false, error: invalid };
 
   const blob = await put(`artworks/${artworkId}/${crypto.randomUUID()}`, file, {
     access: "public",
+    contentType: file.type,
     oidcToken: process.env.VERCEL_OIDC_TOKEN,
     storeId: process.env.BLOB_STORE_ID,
   });
@@ -172,10 +173,12 @@ export async function deleteArtworkPhotoAction(
 ) {
   await requireAdminAction();
   const deleted = await deleteArtworkPhoto(photoId);
-  if (deleted) {
+  if (deleted?.url.startsWith("https://")) {
     await del(deleted.url, {
       oidcToken: process.env.VERCEL_OIDC_TOKEN,
       storeId: process.env.BLOB_STORE_ID,
+    }).catch((error) => {
+      console.error(`Could not delete artwork photo ${photoId}:`, error);
     });
   }
   revalidatePath(`/admin/artworks/${artworkId}`);

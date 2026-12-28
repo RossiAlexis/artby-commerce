@@ -9,8 +9,15 @@ export const metadata: Metadata = {
 // an absolute or protocol-relative URL here would let `?callbackUrl=` send
 // the user off-site right after they authenticate (CWE-601 open redirect).
 function sanitizeCallbackUrl(callbackUrl: string | undefined) {
-  if (callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")) {
-    return callbackUrl;
+  // Resolved the way a browser would, since it also reads "/\\evil.com" as an
+  // absolute URL.
+  const base = "http://same-origin.invalid";
+  if (callbackUrl?.startsWith("/") && URL.canParse(callbackUrl, base)) {
+    const url = new URL(callbackUrl, base);
+    // "/.//evil.com" keeps the origin but leaves "//evil.com" as its path.
+    if (url.origin === base && !url.pathname.startsWith("//")) {
+      return url.pathname + url.search + url.hash;
+    }
   }
   return "/cuenta";
 }

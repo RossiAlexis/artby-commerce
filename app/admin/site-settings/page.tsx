@@ -1,7 +1,9 @@
 import { SiteSettingsForm } from "@/components/admin/site-settings-form";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 import { getSiteSettings } from "@/lib/db/site-settings";
 
 export default async function AdminSiteSettingsPage() {
+  await requireAdminPage("/admin/site-settings");
   const settings = await getSiteSettings();
 
   return (

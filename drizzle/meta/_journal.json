@@ -92,6 +92,13 @@
       "when": 1792532418276,
       "tag": "0012_shop_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798465433466,
+      "tag": "0013_cover_focus",
+      "breakpoints": true
     }
   ]
 }

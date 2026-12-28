@@ -4,6 +4,7 @@ import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { PhotoTile } from "@/components/admin/artwork-photo-tile";
 import { MAX_ARTWORK_PHOTOS as MAX_PHOTOS } from "@/lib/db/artwork-constants";
+import { IMAGE_ACCEPT } from "@/lib/images/upload-limits";
 
 export type PendingPhoto = { key: string; file: File; url: string };
 
@@ -132,7 +133,7 @@ export function ArtworkPhotoPicker({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         multiple
         className="hidden"
         onChange={handleFileChange}

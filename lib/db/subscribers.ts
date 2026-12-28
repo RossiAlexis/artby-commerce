@@ -1,4 +1,3 @@
-"use server";
 import { db } from "./client";
 import { subscribers } from "./schema";
 

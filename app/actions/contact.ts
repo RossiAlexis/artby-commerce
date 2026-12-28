@@ -26,6 +26,7 @@ export async function contactAction(
       to: await getAdminNotificationEmail(),
       subject: `Nuevo mensaje de contacto de ${parsed.data.name}`,
       template: ContactMessageEmail(parsed.data),
+      replyTo: parsed.data.email,
     });
   } catch {
     return {

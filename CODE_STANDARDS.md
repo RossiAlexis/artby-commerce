@@ -35,7 +35,7 @@ Filenames are kebab-case (`site-settings.ts`, `featured-artworks.tsx`). One comp
 
 - Table definitions live in one place: `lib/db/schema.ts`. Columns are `snake_case` in Postgres, mapped to `camelCase` TS fields via Drizzle's column builders (e.g. `priceCents: integer("price_cents")`).
 - Schema changes go through Drizzle Kit, never hand-written SQL: `pnpm db:generate` to diff the schema into a new migration under `drizzle/`, `pnpm db:migrate` to apply. Generated migrations and snapshots are committed.
-- Data-access functions are plain async exports, one concern per function (`getFeaturedArtworks`, `getSiteSettings`, `pingDatabase`), marked `"use server"` at the top of the file when called from Server Components.
+- Data-access functions are plain async exports, one concern per function (`getFeaturedArtworks`, `getSiteSettings`, `pingDatabase`). Never mark these files `"use server"`: that turns every export into a network endpoint with no auth check. Client code reaches them through an action in `app/actions/`.
 - Prefer the relational query API (`db.query.<table>.findMany({ where, orderBy, with })`) when relations need to come along for the ride; drop to the plain query builder (`db.select()...`) for a flat single-table read. Follow `lib/db/artworks.ts` / `lib/db/site-settings.ts` as the reference shape.
 - Fail fast on missing configuration: throw immediately for a missing required env var (`DATABASE_URL`, `NEON_API_KEY`, etc. — see `lib/db/client.ts`, `test/setup/neon-branch.ts`) rather than silently falling back to a default.
 

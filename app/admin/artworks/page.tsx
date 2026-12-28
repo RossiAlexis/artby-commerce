@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArtworkCard } from "@/components/admin/artwork-card";
 import { ArtworkCreateButton } from "@/components/admin/artwork-create-button";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 import { getAdminArtworks } from "@/lib/db/artworks-admin";
 import {
   artworksFilterSchema,
@@ -17,6 +18,7 @@ const TABS = [
 export default async function AdminArtworksPage(props: {
   searchParams?: Promise<{ status?: string }>;
 }) {
+  await requireAdminPage("/admin/artworks");
   const searchParams = await props.searchParams;
   const filter: ArtworksFilter =
     artworksFilterSchema.safeParse(searchParams?.status).data ?? "all";

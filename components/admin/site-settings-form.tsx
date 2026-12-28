@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   updateSiteSettingsAction,
   type SiteSettingsFormInput,
 } from "@/app/actions/admin-site-settings";
+import { CoverImageField } from "@/components/admin/cover-image-field";
 import { SiteSettingsImageUpload } from "@/components/admin/site-settings-image-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +25,8 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
     const input: SiteSettingsFormInput = {
       announcementBar: String(formData.get("announcementBar") ?? ""),
       heroTagline: String(formData.get("heroTagline") ?? ""),
+      coverFocusX: Number(formData.get("coverFocusX")),
+      coverFocusY: Number(formData.get("coverFocusY")),
       aboutTitle: String(formData.get("aboutTitle") ?? ""),
       aboutDescription: String(formData.get("aboutDescription") ?? ""),
       postPurchaseMessage: String(formData.get("postPurchaseMessage") ?? ""),
@@ -36,6 +40,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         setError(result.error);
         return;
       }
+      toast.success("Cambios guardados.");
       router.refresh();
     });
   }
@@ -70,12 +75,14 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         <Field
           id="coverImage"
           label="Imagen del hero"
-          hint="La portada usa esta imagen a lo ancho, en proporción 2880 × 680. Horizontal. Si es más grande, se guarda a 2880 px en el lado largo."
+          hint="Mejor una foto horizontal de 2400 × 1350 px o más. Se recorta distinto en computadora y en celular. Si pesa mucho, la achicamos al subirla."
         >
-          <SiteSettingsImageUpload
-            field="cover"
+          <CoverImageField
             imageUrl={settings.coverImageUrl}
-            changeLabel="Cambiar imagen"
+            initialFocus={{
+              x: settings.coverFocusX,
+              y: settings.coverFocusY,
+            }}
           />
         </Field>
       </section>
@@ -101,7 +108,14 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         >
           <SiteSettingsImageUpload
             field="about"
-            imageUrl={settings.aboutImageUrl}
+            preview={
+              // eslint-disable-next-line @next/next/no-img-element -- admin-only preview of an already-uploaded Blob URL, not worth next/image's optimization pipeline
+              <img
+                src={settings.aboutImageUrl}
+                alt=""
+                className="h-[186px] w-full shrink-0 border border-[#e2d8ce] object-cover sm:h-[104px] sm:w-[186px]"
+              />
+            }
             changeLabel="Cambiar foto"
           />
         </Field>

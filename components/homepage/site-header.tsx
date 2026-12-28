@@ -51,6 +51,7 @@ export async function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         <div className="flex items-center gap-4">
           <CartDrawer
             cart={cart}
+            postPurchaseMessage={settings?.postPurchaseMessage}
             shipping={
               settings
                 ? {

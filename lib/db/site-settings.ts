@@ -1,4 +1,3 @@
-"use server";
 import { desc, eq } from "drizzle-orm";
 import { requireEnv } from "@/lib/env";
 import { db } from "./client";
@@ -19,6 +18,8 @@ export type SiteSettings = NonNullable<
 
 export type SiteSettingsUpdate = Partial<{
   coverImageUrl: string;
+  coverFocusX: number;
+  coverFocusY: number;
   heroTagline: string;
   announcementBar: string | null;
   aboutImageUrl: string;

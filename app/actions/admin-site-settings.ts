@@ -4,14 +4,15 @@ import { revalidatePath } from "next/cache";
 import z from "zod";
 import { requireAdminAction } from "@/lib/auth/require-admin";
 import { getSiteSettings, updateSiteSettings } from "@/lib/db/site-settings";
-import { limitImageEdge } from "@/lib/images/limit-image-edge";
+import { imageUploadError } from "@/lib/images/upload-limits";
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const focusSchema = z.coerce.number().int().min(0).max(100);
 
 const siteSettingsFieldsSchema = z.object({
   announcementBar: z.string().trim(),
   heroTagline: z.string().trim().min(1),
+  coverFocusX: focusSchema,
+  coverFocusY: focusSchema,
   aboutTitle: z.string().trim().min(1),
   aboutDescription: z.string().trim().min(1),
   postPurchaseMessage: z.string().trim(),
@@ -30,13 +31,18 @@ export async function updateSiteSettingsAction(
   await requireAdminAction();
   const parsed = siteSettingsFieldsSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Please fill in all fields correctly." };
+    return {
+      success: false,
+      error: "Revisá los campos: falta completar alguno.",
+    };
   }
 
   const { data } = parsed;
   await updateSiteSettings({
     announcementBar: data.announcementBar || null,
     heroTagline: data.heroTagline,
+    coverFocusX: data.coverFocusX,
+    coverFocusY: data.coverFocusY,
     aboutTitle: data.aboutTitle,
     aboutDescription: data.aboutDescription,
     postPurchaseMessage: data.postPurchaseMessage || null,
@@ -64,49 +70,41 @@ export async function uploadSiteSettingsImageAction(
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return { success: false, error: "No file was given." };
+    return { success: false, error: "No recibimos ningún archivo." };
   }
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    return { success: false, error: "Images must be JPEG, PNG, or WebP." };
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    return { success: false, error: "Images must be under 10 MB." };
-  }
+  const invalid = imageUploadError(file);
+  if (invalid) return { success: false, error: invalid };
 
   const current = await getSiteSettings();
   const columnKey = field === "cover" ? "coverImageUrl" : "aboutImageUrl";
 
-  let stored: Buffer;
-  let contentType: string;
-  try {
-    const limited = await limitImageEdge(
-      Buffer.from(await file.arrayBuffer()),
-      file.type,
-    );
-    stored = limited.bytes;
-    contentType = limited.contentType;
-  } catch {
-    return { success: false, error: "Could not read that image." };
-  }
-
   const blob = await put(
     `site-settings/${field}/${crypto.randomUUID()}`,
-    stored,
+    file,
     {
       access: "public",
-      contentType,
+      contentType: file.type,
       oidcToken: process.env.VERCEL_OIDC_TOKEN,
       storeId: process.env.BLOB_STORE_ID,
     },
   );
 
-  await updateSiteSettings({ [columnKey]: blob.url });
+  await updateSiteSettings({
+    [columnKey]: blob.url,
+    // The old focal point means nothing on a different photo.
+    ...(field === "cover" && { coverFocusX: 50, coverFocusY: 50 }),
+  });
 
   const previousUrl = current?.[columnKey];
-  if (previousUrl) {
+  // Seeded images live in /public, not in Blob storage.
+  if (previousUrl?.startsWith("https://")) {
+    // The new image is already live, so a failed cleanup must not be reported
+    // as a failed upload.
     await del(previousUrl, {
       oidcToken: process.env.VERCEL_OIDC_TOKEN,
       storeId: process.env.BLOB_STORE_ID,
+    }).catch((error) => {
+      console.error(`Could not delete the replaced ${field} image:`, error);
     });
   }
 

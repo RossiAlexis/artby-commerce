@@ -1,8 +1,10 @@
 import { ShopSettingsForm } from "@/components/admin/shop-settings-form";
+import { requireAdminPage } from "@/lib/auth/require-admin";
 import { getSiteSettings } from "@/lib/db/site-settings";
 import { instagramHandleFromUrl } from "@/lib/shop-settings";
 
 export default async function AdminSettingsPage() {
+  await requireAdminPage("/admin/settings");
   const settings = await getSiteSettings();
   const primaryLanguage = settings?.primaryLanguage === "en" ? "en" : "es";
 

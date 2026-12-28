@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   createArtworkAction,
   setArtworkFlagsAction,
@@ -25,6 +26,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdminArtworkListItem } from "@/lib/db/artworks-admin";
+import { shrinkAndUpload } from "@/lib/images/shrink-image";
 
 const fieldClass =
   "h-10 rounded-[4px] border border-[#e2d8ce] px-3 text-[16px] text-[#1c1917] outline-none focus:border-primary";
@@ -77,12 +79,16 @@ export function ArtworkFormModal({ mode, artwork, open, onOpenChange }: Props) {
           setError(result.error);
           return;
         }
-        if (
-          sold !== artwork.sold ||
-          visible !== artwork.visible ||
-          featured !== artwork.featured
-        ) {
-          await setArtworkFlagsAction(artwork.id, { sold, visible, featured });
+        // Send only what the admin changed: a Customer may have bought this
+        // Artwork since the page loaded, and resending the old `sold` would
+        // put it back on sale.
+        const changedFlags = {
+          ...(sold !== artwork.sold && { sold }),
+          ...(visible !== artwork.visible && { visible }),
+          ...(featured !== artwork.featured && { featured }),
+        };
+        if (Object.keys(changedFlags).length > 0) {
+          await setArtworkFlagsAction(artwork.id, changedFlags);
         }
         onOpenChange(false);
         router.refresh();
@@ -101,14 +107,12 @@ export function ArtworkFormModal({ mode, artwork, open, onOpenChange }: Props) {
 
       let photoError: string | null = null;
       for (const photo of pendingPhotos) {
-        const photoFormData = new FormData();
-        photoFormData.set("file", photo.file);
-        const uploadResult = await uploadArtworkPhotoAction(
-          result.id,
-          photoFormData,
+        const uploadResult = await shrinkAndUpload(
+          photo.file,
+          (photoFormData) => uploadArtworkPhotoAction(result.id, photoFormData),
         );
         if (!uploadResult.success) {
-          photoError = `La obra se creó, pero una foto no se pudo subir: ${uploadResult.error}`;
+          photoError = `La obra se creó, pero una foto no se pudo subir: ${uploadResult.error} Agregala desde Editar.`;
           break;
         }
       }
@@ -116,13 +120,9 @@ export function ArtworkFormModal({ mode, artwork, open, onOpenChange }: Props) {
       pendingPhotos.forEach((photo) => URL.revokeObjectURL(photo.url));
       router.refresh();
 
-      // The Artwork is already saved either way — but if a photo failed to
-      // upload, keep the modal open so the error above is actually seen
-      // instead of closing over it.
-      if (photoError) {
-        setError(photoError);
-        return;
-      }
+      // The Artwork is already saved, so always close: submitting this form
+      // again would create a duplicate.
+      if (photoError) toast.error(photoError);
       onOpenChange(false);
     });
   }

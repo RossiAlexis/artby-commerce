@@ -1,6 +1,6 @@
 export class ArtworkReferencedByOrderError extends Error {
   constructor(
-    message = "This Artwork is referenced by an Order and can't be deleted — hide it instead.",
+    message = "Esta obra tiene un pedido y no se puede eliminar. Podés ocultarla.",
   ) {
     super(message);
     this.name = "ArtworkReferencedByOrderError";
@@ -17,7 +17,7 @@ export class ArtworkPhotoMismatchError extends Error {
 }
 
 export class ArtworkPhotoLimitError extends Error {
-  constructor(message = "An Artwork can have at most 5 photos.") {
+  constructor(message = "Una obra puede tener hasta 5 fotos.") {
     super(message);
     this.name = "ArtworkPhotoLimitError";
   }

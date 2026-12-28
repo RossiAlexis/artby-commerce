@@ -183,3 +183,30 @@ describe("getCart", () => {
     expect(row.reservedByCartId).toBeNull();
   });
 });
+
+describe("Artworks that can no longer be bought from a Cart", () => {
+  it("rejects adding a hidden Artwork", async () => {
+    const artwork = await insertArtwork({ visible: false });
+    const cart = await insertCart();
+
+    await expect(addToCart(cart.id, artwork.id)).rejects.toThrow(
+      ArtworkUnavailableError,
+    );
+  });
+
+  it("leaves the previous Cart once another Cart takes an expired Reservation", async () => {
+    const artwork = await insertArtwork();
+    const firstCart = await insertCart();
+    const secondCart = await insertCart();
+    await addToCart(firstCart.id, artwork.id);
+    await db
+      .update(artworks)
+      .set({ reservedUntil: new Date(Date.now() - 1000) })
+      .where(eq(artworks.id, artwork.id));
+
+    await addToCart(secondCart.id, artwork.id);
+
+    expect((await getCart(firstCart.id)).items).toEqual([]);
+    expect((await getCart(secondCart.id)).items).toHaveLength(1);
+  });
+});
