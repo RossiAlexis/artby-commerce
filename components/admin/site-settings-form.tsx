@@ -7,12 +7,13 @@ import {
   updateSiteSettingsAction,
   type SiteSettingsFormInput,
 } from "@/app/actions/admin-site-settings";
+import { AboutImageField } from "@/components/admin/about-image-field";
 import { CoverImageField } from "@/components/admin/cover-image-field";
-import { SiteSettingsImageUpload } from "@/components/admin/site-settings-image-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FULL_FADE } from "@/lib/cover-fade";
 import { framingFromColumns } from "@/lib/cover-framing";
 import type { SiteSettings } from "@/lib/db/site-settings";
 
@@ -79,6 +80,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
           <CoverImageField
             imageUrl={settings.coverImageUrl}
             framing={framingFromColumns(settings)}
+            fade={settings.coverFade ?? FULL_FADE}
             tagline={settings.heroTagline}
           />
         </Field>
@@ -101,19 +103,11 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         <Field
           id="aboutImage"
           label='Foto "Sobre mí"'
-          hint='Se muestra en la sección "Sobre mí" del sitio.'
+          hint='Se muestra en la sección "Sobre mí" del sitio. Al elegirla vas a poder acomodarla antes de publicarla.'
         >
-          <SiteSettingsImageUpload
-            field="about"
-            preview={
-              // eslint-disable-next-line @next/next/no-img-element -- admin-only preview of an already-uploaded Blob URL, not worth next/image's optimization pipeline
-              <img
-                src={settings.aboutImageUrl}
-                alt=""
-                className="h-[186px] w-full shrink-0 border border-[#e2d8ce] object-cover sm:h-[104px] sm:w-[186px]"
-              />
-            }
-            changeLabel="Cambiar foto"
+          <AboutImageField
+            imageUrl={settings.aboutImageUrl}
+            framing={settings.aboutFraming}
           />
         </Field>
         <Field

@@ -13,6 +13,8 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { CoverFade } from "../cover-fade";
+import type { Framing } from "../cover-framing";
 import type { AdapterAccountType } from "next-auth/adapters";
 
 export const healthChecks = pgTable("health_checks", {
@@ -78,11 +80,18 @@ export const siteSettings = pgTable("site_settings", {
   coverMobileFocusX: real("cover_mobile_focus_x").notNull().default(50),
   coverMobileFocusY: real("cover_mobile_focus_y").notNull().default(50),
   coverMobileZoom: real("cover_mobile_zoom").notNull().default(1),
+  // Worked out from the photo when it is framed. Null means not
+  // measured yet, which shows the full fade so the text stays readable.
+  coverFade: jsonb("cover_fade").$type<CoverFade>(),
   heroTagline: text("hero_tagline").notNull(),
   // Shown in the site's top announcement bar. Nullable — the bar is hidden
   // entirely when unset, unlike the other homepage copy fields.
   announcementBar: text("announcement_bar"),
   aboutImageUrl: text("about_image_url").notNull(),
+  aboutFraming: jsonb("about_framing")
+    .$type<Framing>()
+    .notNull()
+    .default({ x: 50, y: 0, zoom: 1 }),
   aboutTitle: text("about_title").notNull(),
   aboutDescription: text("about_description").notNull(),
   // Shown on the order-confirmation page after checkout. Nullable — no

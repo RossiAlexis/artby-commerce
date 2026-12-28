@@ -1,0 +1,1 @@
+ALTER TABLE "site_settings" ADD COLUMN "about_framing" jsonb DEFAULT '{"x":50,"y":0,"zoom":1}'::jsonb NOT NULL;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { CoverCrop } from "@/components/admin/cover-crop";
+import { FramedPhoto } from "@/components/admin/framed-photo";
 import {
   MAX_COVER_ZOOM,
   panFraming,
@@ -23,22 +23,21 @@ type Point = { x: number; y: number };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** A frame whose photo is dragged into place and zoomed by slider or pinch. */
-export function CoverFrame({
+export function PhotoFrame({
   label,
   className,
   imageUrl,
-  tagline,
-  taglineClassName,
   framing,
   onChange,
+  children,
 }: {
   label: string;
   className: string;
   imageUrl: string;
-  tagline: string;
-  taglineClassName: string;
   framing: Framing;
   onChange: (update: (current: Framing) => Framing) => void;
+  /** Drawn over the photo, as the site does. */
+  children?: React.ReactNode;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef(new Map<number, Point>());
@@ -109,12 +108,8 @@ export function CoverFrame({
           className,
         )}
       >
-        <CoverCrop
-          imageUrl={imageUrl}
-          framing={framing}
-          tagline={tagline}
-          taglineClassName={taglineClassName}
-        />
+        <FramedPhoto imageUrl={imageUrl} framing={framing} />
+        {children}
       </div>
       <input
         type="range"

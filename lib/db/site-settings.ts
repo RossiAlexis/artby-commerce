@@ -1,4 +1,6 @@
 import { desc, eq } from "drizzle-orm";
+import type { CoverFade } from "@/lib/cover-fade";
+import type { Framing } from "@/lib/cover-framing";
 import { requireEnv } from "@/lib/env";
 import { db } from "./client";
 import { siteSettings } from "./schema";
@@ -24,9 +26,11 @@ export type SiteSettingsUpdate = Partial<{
   coverMobileFocusX: number;
   coverMobileFocusY: number;
   coverMobileZoom: number;
+  coverFade: CoverFade;
   heroTagline: string;
   announcementBar: string | null;
   aboutImageUrl: string;
+  aboutFraming: Framing;
   aboutTitle: string;
   aboutDescription: string;
   postPurchaseMessage: string | null;

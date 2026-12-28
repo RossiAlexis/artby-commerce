@@ -1,37 +1,56 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { CoverFrame } from "@/components/admin/cover-frame";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { CoverOverlay } from "@/components/admin/cover-overlay";
+import type { FramingDialogProps } from "@/components/admin/framed-image-field";
+import { FramingDialog } from "@/components/admin/framing-dialog";
+import { PhotoFrame } from "@/components/admin/photo-frame";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  fadeFor,
+  FULL_FADE,
+  NO_FADE,
+  type PhotoSample,
+} from "@/lib/cover-fade";
 import type { CoverFraming, Framing } from "@/lib/cover-framing";
+import { samplePhoto } from "@/lib/images/sample-photo";
 
 export function CoverFramingDialog({
   imageUrl,
+  sampleUrl,
   tagline,
   initialFraming,
   confirmLabel,
   onConfirm,
   onClose,
-}: {
-  imageUrl: string;
+}: FramingDialogProps & {
+  /** The same photo from this origin, so its brightness can be read. */
+  sampleUrl: string;
   tagline: string;
   initialFraming: CoverFraming;
-  confirmLabel: string;
-  /** Resolves to an error message, or null once saved. */
-  onConfirm: (framing: CoverFraming) => Promise<string | null>;
-  onClose: () => void;
 }) {
   const [framing, setFraming] = useState(initialFraming);
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, startSaving] = useTransition();
+  const [sample, setSample] = useState<PhotoSample | "loading" | "failed">(
+    "loading",
+  );
+
+  useEffect(() => {
+    let isCurrent = true;
+    samplePhoto(sampleUrl).then(
+      (photo) => isCurrent && setSample(photo),
+      () => isCurrent && setSample("failed"),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [sampleUrl]);
+
+  function currentFade() {
+    if (sample === "loading") return NO_FADE;
+    // Unknown brightness: readable text matters more than a clean photo.
+    if (sample === "failed") return FULL_FADE;
+    return fadeFor(sample, framing);
+  }
+  const fade = currentFade();
 
   function change(screen: keyof CoverFraming) {
     return (update: (current: Framing) => Framing) =>
@@ -41,69 +60,47 @@ export function CoverFramingDialog({
       }));
   }
 
-  function handleConfirm() {
-    setError(null);
-    startSaving(async () => {
-      const failure = await onConfirm(framing);
-      if (failure) setError(failure);
-      else onClose();
-    });
-  }
-
   return (
-    <Dialog open onOpenChange={(open) => !open && !isSaving && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[92dvh] gap-5 overflow-y-auto rounded-[8px] p-6 sm:max-w-[720px]"
-      >
-        <DialogHeader>
-          <DialogTitle className="text-[18px] font-semibold text-[#1c1917]">
-            Elegí qué parte se ve
-          </DialogTitle>
-          <DialogDescription className="text-[14px] text-[#7c756f]">
-            Arrastrá la imagen dentro de cada recuadro y usá la barra para
-            acercarla.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          <div className="min-w-0 flex-1">
-            <CoverFrame
-              label="Computadora"
-              className="aspect-[1440/675] w-full"
-              imageUrl={imageUrl}
+    <FramingDialog
+      description="Arrastrá la imagen dentro de cada recuadro y usá la barra para acercarla."
+      confirmLabel={confirmLabel}
+      isReady={sample !== "loading"}
+      onConfirm={() => onConfirm({ field: "cover", framing, fade })}
+      onClose={onClose}
+      className="sm:max-w-[720px]"
+    >
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+        <div className="min-w-0 flex-1">
+          <PhotoFrame
+            label="Computadora"
+            className="aspect-[1440/675] w-full"
+            imageUrl={imageUrl}
+            framing={framing.desktop}
+            onChange={change("desktop")}
+          >
+            <CoverOverlay
+              fade={fade.desktop}
               tagline={tagline}
               taglineClassName="left-[8%] w-[42%]"
-              framing={framing.desktop}
-              onChange={change("desktop")}
             />
-          </div>
-          <div className="w-40 shrink-0 self-center sm:self-start">
-            <CoverFrame
-              label="Celular"
-              className="aspect-[390/633] w-full"
-              imageUrl={imageUrl}
+          </PhotoFrame>
+        </div>
+        <div className="w-40 shrink-0 self-center sm:self-start">
+          <PhotoFrame
+            label="Celular"
+            className="aspect-[390/633] w-full"
+            imageUrl={imageUrl}
+            framing={framing.mobile}
+            onChange={change("mobile")}
+          >
+            <CoverOverlay
+              fade={fade.mobile}
               tagline={tagline}
               taglineClassName="inset-x-2"
-              framing={framing.mobile}
-              onChange={change("mobile")}
             />
-          </div>
+          </PhotoFrame>
         </div>
-        {error && <p className="text-destructive text-[14px]">{error}</p>}
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSaving}
-            onClick={onClose}
-          >
-            Cancelar
-          </Button>
-          <Button type="button" disabled={isSaving} onClick={handleConfirm}>
-            {isSaving ? "Guardando…" : confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FramingDialog>
   );
 }
