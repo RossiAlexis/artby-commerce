@@ -4,15 +4,17 @@ import { revalidatePath } from "next/cache";
 import z from "zod";
 import { requireAdminAction } from "@/lib/auth/require-admin";
 import { getSiteSettings, updateSiteSettings } from "@/lib/db/site-settings";
+import {
+  CENTERED,
+  coverFramingSchema,
+  framingToColumns,
+  type CoverFraming,
+} from "@/lib/cover-framing";
 import { imageUploadError } from "@/lib/images/upload-limits";
-
-const focusSchema = z.coerce.number().int().min(0).max(100);
 
 const siteSettingsFieldsSchema = z.object({
   announcementBar: z.string().trim(),
   heroTagline: z.string().trim().min(1),
-  coverFocusX: focusSchema,
-  coverFocusY: focusSchema,
   aboutTitle: z.string().trim().min(1),
   aboutDescription: z.string().trim().min(1),
   postPurchaseMessage: z.string().trim(),
@@ -41,8 +43,6 @@ export async function updateSiteSettingsAction(
   await updateSiteSettings({
     announcementBar: data.announcementBar || null,
     heroTagline: data.heroTagline,
-    coverFocusX: data.coverFocusX,
-    coverFocusY: data.coverFocusY,
     aboutTitle: data.aboutTitle,
     aboutDescription: data.aboutDescription,
     postPurchaseMessage: data.postPurchaseMessage || null,
@@ -57,6 +57,21 @@ export async function updateSiteSettingsAction(
   return { success: true };
 }
 
+export async function updateCoverFramingAction(
+  framing: CoverFraming,
+): Promise<SiteSettingsFormResult> {
+  await requireAdminAction();
+  const parsed = coverFramingSchema.safeParse(framing);
+  if (!parsed.success) {
+    return { success: false, error: "Ese encuadre no es válido." };
+  }
+
+  await updateSiteSettings(framingToColumns(parsed.data));
+  revalidatePath("/admin/site-settings");
+  revalidatePath("/");
+  return { success: true };
+}
+
 export type SiteSettingsImageField = "cover" | "about";
 
 export type UploadSiteSettingsImageResult =
@@ -65,6 +80,7 @@ export type UploadSiteSettingsImageResult =
 export async function uploadSiteSettingsImageAction(
   field: SiteSettingsImageField,
   formData: FormData,
+  coverFraming: CoverFraming = { desktop: CENTERED, mobile: CENTERED },
 ): Promise<UploadSiteSettingsImageResult> {
   await requireAdminAction();
 
@@ -74,6 +90,10 @@ export async function uploadSiteSettingsImageAction(
   }
   const invalid = imageUploadError(file);
   if (invalid) return { success: false, error: invalid };
+  const framing = coverFramingSchema.safeParse(coverFraming);
+  if (!framing.success) {
+    return { success: false, error: "Ese encuadre no es válido." };
+  }
 
   const current = await getSiteSettings();
   const columnKey = field === "cover" ? "coverImageUrl" : "aboutImageUrl";
@@ -91,8 +111,7 @@ export async function uploadSiteSettingsImageAction(
 
   await updateSiteSettings({
     [columnKey]: blob.url,
-    // The old focal point means nothing on a different photo.
-    ...(field === "cover" && { coverFocusX: 50, coverFocusY: 50 }),
+    ...(field === "cover" && framingToColumns(framing.data)),
   });
 
   const previousUrl = current?.[columnKey];

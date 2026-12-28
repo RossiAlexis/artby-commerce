@@ -20,6 +20,10 @@ export type SiteSettingsUpdate = Partial<{
   coverImageUrl: string;
   coverFocusX: number;
   coverFocusY: number;
+  coverZoom: number;
+  coverMobileFocusX: number;
+  coverMobileFocusY: number;
+  coverMobileZoom: number;
   heroTagline: string;
   announcementBar: string | null;
   aboutImageUrl: string;

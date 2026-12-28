@@ -95,43 +95,77 @@ async function phonePhoto(page: Page) {
   return Buffer.concat([jpeg.subarray(0, 2), EXIF_ROTATED, jpeg.subarray(2)]);
 }
 
-test("a heavy sideways phone photo becomes an upright cover with a chosen focal point", async ({
+test("a heavy sideways phone photo is framed before it is published", async ({
   page,
 }) => {
+  const cover = page.getByAltText("Vero Miller pintando");
+  await page.goto("/");
+  const publishedBefore = await cover.getAttribute("src");
+
   await page.goto("/admin/site-settings");
-  const preview = page.locator('[data-preview="Computadora"]');
-  const before = await preview.getAttribute("src");
   const photo = await phonePhoto(page);
   expect(photo.length).toBeGreaterThan(4.5 * 1024 * 1024);
+  const pickPhoto = () =>
+    page.locator('input[type="file"]').first().setInputFiles({
+      name: "foto.jpg",
+      mimeType: "image/jpeg",
+      buffer: photo,
+    });
+  const dialog = page.getByRole("dialog");
 
-  await page
-    .locator('input[type="file"]')
-    .first()
-    .setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: photo });
-  await expect(preview).not.toHaveAttribute("src", before!, {
-    timeout: 20_000,
-  });
+  await pickPhoto();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/");
+  await expect(cover).toHaveAttribute("src", publishedBefore!);
+
+  await page.goto("/admin/site-settings");
+  await pickPhoto();
+  const frame = dialog.getByLabel(/Mover la imagen en computadora/);
   await expect
     .poll(() =>
-      preview.evaluate((img: HTMLImageElement) => [
-        img.naturalWidth,
-        img.naturalHeight,
-      ]),
+      frame
+        .locator("img")
+        .evaluate((img: HTMLImageElement) => [
+          img.naturalWidth,
+          img.naturalHeight,
+        ]),
     )
     .toEqual([2160, 2880]);
 
-  const picker = page.getByRole("button", {
-    name: "Elegir la parte importante de la imagen",
-  });
-  const box = (await picker.boundingBox())!;
-  await picker.click({ position: { x: box.width / 2, y: box.height * 0.2 } });
-  await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(page.getByText("Cambios guardados.")).toBeVisible();
+  // Far enough to reach the photo's top edge.
+  await frame.hover();
+  await page.mouse.down();
+  await page.mouse.move(700, 2000, { steps: 4 });
+  await page.mouse.up();
+  await dialog.getByLabel("Zoom en celular").fill("2");
+  await dialog.getByRole("button", { name: "Usar esta imagen" }).click();
+  await expect(page.getByText("Portada actualizada.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+
+  await page.goto("/");
+  await expect(cover).not.toHaveAttribute("src", publishedBefore!);
+  await expect(cover).toHaveCSS("object-position", "50% 0%");
+  await expect(cover).toHaveCSS("scale", "1");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cover).toHaveCSS("object-position", "50% 50%");
+  await expect(cover).toHaveCSS("scale", "2");
+});
+
+test("the published cover can be reframed without uploading it again", async ({
+  page,
+}) => {
+  await page.goto("/admin/site-settings");
+  await page.getByRole("button", { name: "Ajustar encuadre" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Zoom en computadora").fill("1.5");
+  await dialog.getByRole("button", { name: "Guardar encuadre" }).click();
+  await expect(page.getByText("Portada actualizada.")).toBeVisible();
 
   await page.goto("/");
   await expect(page.getByAltText("Vero Miller pintando")).toHaveCSS(
-    "object-position",
-    /^(49|50|51)% (19|20|21)%$/,
+    "scale",
+    "1.5",
   );
 });
 
