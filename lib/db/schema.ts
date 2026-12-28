@@ -132,6 +132,9 @@ export const users = pgTable("users", {
   // The single admin identity is distinguished from Customer accounts by
   // this flag rather than a role/permissions system (see CONTEXT.md).
   isAdmin: boolean("is_admin").notNull().default(false),
+  // Raised on every password change. An admin session signed in under an
+  // older version is no longer accepted (see lib/auth/require-admin.ts).
+  sessionVersion: integer("session_version").notNull().default(0),
 });
 
 export const accounts = pgTable(

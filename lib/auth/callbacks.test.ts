@@ -14,10 +14,11 @@ describe("jwt callback", () => {
   it("copies isAdmin from the signed-in admin user onto the token", async () => {
     const token = await jwt({
       token: {} as JWT,
-      user: { id: "admin-1", isAdmin: true },
+      user: { id: "admin-1", isAdmin: true, sessionVersion: 3 },
     } as Parameters<typeof jwt>[0]);
 
     expect(token?.isAdmin).toBe(true);
+    expect(token?.sessionVersion).toBe(3);
   });
 
   it("copies isAdmin from a signed-in Customer user onto the token", async () => {
@@ -52,5 +53,14 @@ describe("session callback", () => {
 
     expect((adminSession as Session).user.isAdmin).toBe(true);
     expect((customerSession as Session).user.isAdmin).toBe(false);
+  });
+
+  it("gives a token from before session versions one that never matches", async () => {
+    const old = await session({
+      session: baseSession(),
+      token: { isAdmin: true } as JWT,
+    } as Parameters<typeof session>[0]);
+
+    expect((old as Session).user.sessionVersion).toBe(-1);
   });
 });

@@ -3,12 +3,9 @@ import { db } from "./client";
 import { getAdminOrderById, getAdminOrders } from "./orders-admin";
 import { artworks, orderItems, orders } from "./schema";
 
-// getAdminOrders/getAdminOrderById require an admin session — stand in for
-// the real Auth.js session lookup, which needs a request context this
-// unit test has none of.
-vi.mock("@/auth", () => ({
-  auth: vi.fn().mockResolvedValue({ user: { isAdmin: true } }),
-}));
+// getAdminOrders/getAdminOrderById require an admin session, which needs a
+// request context this unit test has none of.
+vi.mock("@/lib/auth/require-admin", () => ({ requireAdminAction: vi.fn() }));
 
 async function insertArtwork(
   overrides: Partial<typeof artworks.$inferInsert> = {},

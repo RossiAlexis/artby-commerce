@@ -14,6 +14,7 @@ import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
   ARTWORK,
+  PASSWORD_ADMIN_EMAIL,
   SITE_SETTINGS,
 } from "./constants";
 
@@ -50,18 +51,15 @@ export async function seedTestData(databaseUrl: string) {
   // insert so the known ADMIN_PASSWORD always works regardless of whatever
   // password hash the inherited row happened to carry.
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
-  await db
-    .insert(users)
-    .values({
-      email: ADMIN_EMAIL,
-      name: "Vero Miller",
-      passwordHash,
-      isAdmin: true,
-    })
-    .onConflictDoUpdate({
-      target: users.email,
-      set: { passwordHash, isAdmin: true },
-    });
+  for (const email of [ADMIN_EMAIL, PASSWORD_ADMIN_EMAIL]) {
+    await db
+      .insert(users)
+      .values({ email, name: "Vero Miller", passwordHash, isAdmin: true })
+      .onConflictDoUpdate({
+        target: users.email,
+        set: { passwordHash, isAdmin: true },
+      });
+  }
 
   await db.insert(siteSettings).values({
     coverImageUrl: "/seed/cover.png",

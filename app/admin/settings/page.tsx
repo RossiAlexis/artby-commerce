@@ -1,3 +1,4 @@
+import { PasswordForm } from "@/components/admin/password-form";
 import { ShopSettingsForm } from "@/components/admin/shop-settings-form";
 import { requireAdminPage } from "@/lib/auth/require-admin";
 import { getSiteSettings } from "@/lib/db/site-settings";
@@ -13,7 +14,7 @@ export default async function AdminSettingsPage() {
       <div className="flex h-[72px] items-center border-b border-[#e2d8ce] bg-white px-10">
         <h1 className="text-xl font-semibold text-[#1c1917]">Ajustes</h1>
       </div>
-      <div className="px-10 py-10">
+      <div className="flex flex-col gap-16 px-10 py-10">
         {settings ? (
           <ShopSettingsForm
             initial={{
@@ -34,6 +35,7 @@ export default async function AdminSettingsPage() {
             antes de editar esta página.
           </p>
         )}
+        <PasswordForm />
       </div>
     </div>
   );

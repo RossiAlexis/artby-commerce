@@ -8,6 +8,9 @@
 export const ADMIN_EMAIL = "admin@artbyveromiller.com";
 export const ADMIN_PASSWORD = "changeme123";
 
+/** Exclusive to admin-password.spec.ts, which changes this admin's password. */
+export const PASSWORD_ADMIN_EMAIL = "password-admin-e2e@example.com";
+
 export const ARTWORK = {
   /** Read-only: gallery listing, filters, detail page, homepage featured. Never mutated. */
   display: {

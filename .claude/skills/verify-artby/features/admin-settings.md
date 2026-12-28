@@ -9,6 +9,7 @@ The admin edits the site's texts, frames the hero and "Sobre mí" photos before 
 - `about-photo`: one framing for every screen.
 - `reframe`: change a framing without uploading again.
 - `ajustes`: notification email, shipping policy, Instagram, language.
+- `password`: changing it signs out every other admin session. `pw admin-password`.
 
 ## How to get to it (user POV)
 
