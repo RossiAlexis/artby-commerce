@@ -66,3 +66,32 @@ test("the public site's mobile nav still opens", async ({ page, isMobile }) => {
   await expect(page.getByRole("link", { name: "Galería" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Contacto" })).toBeVisible();
 });
+
+test("a guest can buy an Artwork on a phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile-only assertion");
+
+  await page.goto("/galeria?status=available");
+  await page.getByText(ARTWORK.phoneCheckout.title).click();
+  await page.getByRole("button", { name: "Comprar" }).click();
+
+  await page.locator("#checkout-name").fill("Cliente Móvil E2E");
+  await page.locator("#checkout-email").fill("phone-e2e@example.com");
+  await page.locator("#checkout-city").fill("Rosario");
+  await page.locator("#checkout-country").fill("Argentina");
+  await page.locator("#checkout-address").fill("Calle Falsa 123");
+  await page.getByRole("button", { name: "Confirmar compra" }).click();
+  await expect(page.getByText("¡Gracias por tu compra!")).toBeVisible();
+});
+
+test("photos can be removed without a mouse", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile-only assertion");
+
+  await signInAsAdmin(page);
+  await page.goto("/admin/artworks");
+  await page.getByRole("button", { name: "+ Agregar obra" }).first().click();
+  await page.setInputFiles('input[type="file"]', "public/seed/art-work-1.png");
+  const remove = page.getByRole("button", { name: "Quitar foto" });
+  await expect(remove).toHaveCSS("opacity", "1");
+  await remove.tap();
+  await expect(remove).toHaveCount(0);
+});

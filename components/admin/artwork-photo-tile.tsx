@@ -39,7 +39,7 @@ export function PhotoTile({
         onClick={onDelete}
         aria-label="Quitar foto"
         className={cn(
-          "absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100",
+          "absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
         )}
       >
         <X className="size-3" />

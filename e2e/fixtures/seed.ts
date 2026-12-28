@@ -118,6 +118,10 @@ export async function seedTestData(databaseUrl: string) {
     sold: true,
   });
 
+  await insertArtwork(ARTWORK.contested, 3);
+  await insertArtwork(ARTWORK.giftCheckout, 0);
+  await insertArtwork(ARTWORK.phoneCheckout, 1);
+
   async function insertOrderFor(
     artworkId: number,
     fixture: {

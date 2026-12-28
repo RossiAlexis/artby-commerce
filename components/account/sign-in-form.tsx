@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
+export function SignInForm({
+  callbackUrl,
+  withGoogle,
+}: {
+  callbackUrl: string;
+  withGoogle: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -86,21 +92,24 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         </Button>
       </form>
 
-      <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#e2d8ce]" />
-        <span className="text-[0.75rem] text-[#7c756f]">o</span>
-        <div className="h-px flex-1 bg-[#e2d8ce]" />
-      </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        disabled={isPending}
-        onClick={() => signIn("google", { redirectTo: callbackUrl })}
-        className="h-12 w-full rounded-md border-[#e2d8ce] bg-white px-8 text-sm font-medium text-[#1c1917] hover:bg-[#f5f2ef]"
-      >
-        Continuar con Google
-      </Button>
+      {withGoogle && (
+        <>
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#e2d8ce]" />
+            <span className="text-[0.75rem] text-[#7c756f]">o</span>
+            <div className="h-px flex-1 bg-[#e2d8ce]" />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending}
+            onClick={() => signIn("google", { redirectTo: callbackUrl })}
+            className="h-12 w-full rounded-md border-[#e2d8ce] bg-white px-8 text-sm font-medium text-[#1c1917] hover:bg-[#f5f2ef]"
+          >
+            Continuar con Google
+          </Button>
+        </>
+      )}
 
       <p className="text-center text-[0.8125rem] text-[#7c756f]">
         ¿No tenés cuenta?{" "}

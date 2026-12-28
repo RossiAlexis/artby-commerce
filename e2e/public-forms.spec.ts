@@ -20,11 +20,11 @@ test.describe("VIP subscriber signup", () => {
   });
 });
 
-// Skipped for the same reason as contactAction's own vitest suite
-// (app/actions/contact.test.ts): contactAction's entire job is sending an
-// email, and this environment's RESEND_API_KEY currently 401s (tracked in
-// issue #40) — there's no app-level fallback to assert against instead.
-test.skip("contact form submits successfully", async ({ page }) => {
+test("contact form submits successfully", async ({ page }) => {
+  // Its whole job is sending an email. The verify-artby stack answers for
+  // Resend; elsewhere the key 401s (issue #40).
+  test.skip(!process.env.RESEND_BASE_URL, "needs a stand-in for Resend");
+
   await page.goto("/contacto");
   await page.locator("#name").fill("Visitante E2E");
   await page.locator("#email").fill("visitante-e2e@example.com");
