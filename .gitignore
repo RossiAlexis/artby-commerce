@@ -48,3 +48,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# disposable verification stack (.claude/skills/verify-artby)
+/.verify/
+/public/zz-blob-test/

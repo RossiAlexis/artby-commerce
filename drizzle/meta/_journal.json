@@ -106,6 +106,20 @@
       "when": 1798469262357,
       "tag": "0014_cover_framing",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798473624430,
+      "tag": "0015_cover_fade",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798473816934,
+      "tag": "0016_about_framing",
+      "breakpoints": true
     }
   ]
 }

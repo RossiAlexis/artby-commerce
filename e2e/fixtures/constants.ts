@@ -52,6 +52,21 @@ export const ARTWORK = {
     title: "Bodegón Sereno E2E",
     priceCents: 40_000,
   },
+  /** Exclusive to shopping.spec.ts's two-visitors reservation test. */
+  contested: {
+    title: "Marina Disputada E2E",
+    priceCents: 42_000,
+  },
+  /** Exclusive to shopping.spec.ts's gift purchase, followed until archived. */
+  giftCheckout: {
+    title: "Flores de Regalo E2E",
+    priceCents: 52_000,
+  },
+  /** Exclusive to responsive.spec.ts's purchase on a phone. */
+  phoneCheckout: {
+    title: "Luna de Bolsillo E2E",
+    priceCents: 25_000,
+  },
 } as const;
 
 export const SITE_SETTINGS = {

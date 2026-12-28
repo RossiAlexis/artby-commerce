@@ -2,7 +2,7 @@ import z from "zod";
 
 export const MAX_COVER_ZOOM = 3;
 
-const framingSchema = z.object({
+export const framingSchema = z.object({
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
   zoom: z.number().min(1).max(MAX_COVER_ZOOM),
@@ -22,6 +22,14 @@ export type Framing = z.infer<typeof framingSchema>;
 export type CoverFraming = z.infer<typeof coverFramingSchema>;
 
 export const CENTERED: Framing = { x: 50, y: 50, zoom: 1 };
+/** Where a portrait starts, so the face is not cut off. */
+export const TOP: Framing = { x: 50, y: 0, zoom: 1 };
+
+/** Styles for an `object-cover` photo. */
+export function framingStyle({ x, y, zoom }: Framing) {
+  const position = `${x}% ${y}%`;
+  return { objectPosition: position, transformOrigin: position, scale: zoom };
+}
 
 type CoverFramingColumns = {
   coverFocusX: number;

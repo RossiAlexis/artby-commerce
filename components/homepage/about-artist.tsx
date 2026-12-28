@@ -1,13 +1,16 @@
 import Image from "next/image";
+import { framingStyle, type Framing } from "@/lib/cover-framing";
 
 type AboutArtistProps = {
   aboutImageUrl: string;
+  framing: Framing;
   aboutTitle: string;
   aboutDescription: string;
 };
 
 export function AboutArtist({
   aboutImageUrl,
+  framing,
   aboutTitle,
   aboutDescription,
 }: AboutArtistProps) {
@@ -18,10 +21,12 @@ export function AboutArtist({
           <Image
             src={aboutImageUrl}
             alt={aboutTitle}
-            sizes="(min-width: 768px) 33vw, 100vw"
+            // A landscape photo is drawn wider than its 420 × 480 frame.
+            sizes={`(min-width: 768px) ${Math.round(640 * framing.zoom)}px, ${Math.round(150 * framing.zoom)}vw`}
             fill
             priority
-            className="object-cover object-top"
+            className="object-cover"
+            style={framingStyle(framing)}
           />
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-4 p-8 md:pr-21 md:pl-16">

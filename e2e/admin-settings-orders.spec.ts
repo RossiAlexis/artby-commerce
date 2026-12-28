@@ -146,17 +146,28 @@ test("a heavy sideways phone photo is framed before it is published", async ({
   await page.goto("/");
   await expect(cover).not.toHaveAttribute("src", publishedBefore!);
   await expect(cover).toHaveCSS("object-position", "50% 0%");
+  // This grey photo is too dark for the brown link under the tagline.
+  await expect(page.locator('[data-fade="bottom"]')).toBeVisible();
   await expect(cover).toHaveCSS("scale", "1");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(cover).toHaveCSS("object-position", "50% 50%");
   await expect(cover).toHaveCSS("scale", "2");
+  // Leaving while the phone-sized photo is still loading would jam that size in
+  // Next's local image optimizer for every later test.
+  await expect
+    .poll(() =>
+      cover.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
 });
 
 test("the published cover can be reframed without uploading it again", async ({
   page,
 }) => {
   await page.goto("/admin/site-settings");
-  await page.getByRole("button", { name: "Ajustar encuadre" }).click();
+  await page.getByRole("button", { name: "Ajustar encuadre" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Zoom en computadora").fill("1.5");
   await dialog.getByRole("button", { name: "Guardar encuadre" }).click();
@@ -167,6 +178,69 @@ test("the published cover can be reframed without uploading it again", async ({
     "scale",
     "1.5",
   );
+});
+
+test("the about photo is framed before it is published, then reframed", async ({
+  page,
+}) => {
+  const photo = page.locator("#sobre-vero img");
+  await page.goto("/");
+  const publishedBefore = await photo.getAttribute("src");
+  await expect(photo).toHaveCSS("object-position", "50% 0%");
+
+  await page.goto("/admin/site-settings");
+  await page
+    .locator('input[type="file"]')
+    .nth(1)
+    .setInputFiles("public/seed/about-artist-image.png");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Zoom en computadora y celular").fill("2");
+  await dialog.getByLabel(/Mover la imagen/).hover();
+  await page.mouse.down();
+  await page.mouse.move(-2000, -2000, { steps: 4 });
+  await page.mouse.up();
+  await dialog.getByRole("button", { name: "Usar esta imagen" }).click();
+  await expect(page.getByText("Foto actualizada.")).toBeVisible();
+
+  await page.goto("/");
+  await expect(photo).not.toHaveAttribute("src", publishedBefore!);
+  await expect(photo).toHaveCSS("object-position", "100% 100%");
+  await expect(photo).toHaveCSS("scale", "2");
+
+  await page.goto("/admin/site-settings");
+  await page.getByRole("button", { name: "Ajustar encuadre" }).nth(1).click();
+  await dialog.getByLabel("Zoom en computadora y celular").fill("1");
+  await dialog.getByRole("button", { name: "Guardar encuadre" }).click();
+  await expect(page.getByText("Foto actualizada.")).toBeVisible();
+  await page.goto("/");
+  await expect(photo).toHaveCSS("scale", "1");
+});
+
+test("a bright cover is published without a fade", async ({ page }) => {
+  await page.goto("/admin/site-settings");
+  const white = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = 900;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#eee";
+    context.fillRect(0, 0, 1600, 900);
+    return canvas.toDataURL("image/jpeg").split(",")[1];
+  });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "clara.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from(white, "base64"),
+    });
+  await page.getByRole("button", { name: "Usar esta imagen" }).click();
+  await expect(page.getByText("Portada actualizada.")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.locator('[data-fade="top"]')).toBeHidden();
+  await expect(page.locator('[data-fade="bottom"]')).toBeHidden();
 });
 
 test("an unreadable image shows a message and keeps the page working", async ({

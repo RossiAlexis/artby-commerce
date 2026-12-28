@@ -5,6 +5,7 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "@/lib/db/client";
 import { accounts, sessions, users, verificationTokens } from "@/lib/db/schema";
 import { verifyCredentials } from "@/lib/auth/credentials";
+import { isGoogleSignInEnabled } from "@/lib/auth/google";
 import { jwt, session } from "@/lib/auth/callbacks";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -18,7 +19,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // go through the same strategy for one consistent session shape.
   session: { strategy: "jwt" },
   providers: [
-    Google,
+    ...(isGoogleSignInEnabled ? [Google] : []),
     Credentials({
       credentials: { email: {}, password: {} },
       authorize: async (credentials) => {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isGoogleSignInEnabled } from "@/lib/auth/google";
 import { SignInForm } from "@/components/account/sign-in-form";
 
 export const metadata: Metadata = {
@@ -30,7 +31,10 @@ export default async function IngresarPage(props: {
 
   return (
     <div className="flex justify-center px-6 py-14 md:px-10 lg:py-16">
-      <SignInForm callbackUrl={callbackUrl} />
+      <SignInForm
+        callbackUrl={callbackUrl}
+        withGoogle={isGoogleSignInEnabled}
+      />
     </div>
   );
 }

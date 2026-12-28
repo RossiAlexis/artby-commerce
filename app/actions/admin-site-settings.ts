@@ -5,11 +5,10 @@ import z from "zod";
 import { requireAdminAction } from "@/lib/auth/require-admin";
 import { getSiteSettings, updateSiteSettings } from "@/lib/db/site-settings";
 import {
-  CENTERED,
-  coverFramingSchema,
-  framingToColumns,
-  type CoverFraming,
-} from "@/lib/cover-framing";
+  imagePlacementSchema,
+  placementToColumns,
+  type ImagePlacement,
+} from "@/lib/image-placement";
 import { imageUploadError } from "@/lib/images/upload-limits";
 
 const siteSettingsFieldsSchema = z.object({
@@ -57,30 +56,27 @@ export async function updateSiteSettingsAction(
   return { success: true };
 }
 
-export async function updateCoverFramingAction(
-  framing: CoverFraming,
+export async function updateImageFramingAction(
+  placement: ImagePlacement,
 ): Promise<SiteSettingsFormResult> {
   await requireAdminAction();
-  const parsed = coverFramingSchema.safeParse(framing);
+  const parsed = imagePlacementSchema.safeParse(placement);
   if (!parsed.success) {
     return { success: false, error: "Ese encuadre no es válido." };
   }
 
-  await updateSiteSettings(framingToColumns(parsed.data));
+  await updateSiteSettings(placementToColumns(parsed.data));
   revalidatePath("/admin/site-settings");
   revalidatePath("/");
   return { success: true };
 }
 
-export type SiteSettingsImageField = "cover" | "about";
-
 export type UploadSiteSettingsImageResult =
   { success: true; url: string } | { success: false; error: string };
 
 export async function uploadSiteSettingsImageAction(
-  field: SiteSettingsImageField,
+  placement: ImagePlacement,
   formData: FormData,
-  coverFraming: CoverFraming = { desktop: CENTERED, mobile: CENTERED },
 ): Promise<UploadSiteSettingsImageResult> {
   await requireAdminAction();
 
@@ -90,11 +86,12 @@ export async function uploadSiteSettingsImageAction(
   }
   const invalid = imageUploadError(file);
   if (invalid) return { success: false, error: invalid };
-  const framing = coverFramingSchema.safeParse(coverFraming);
-  if (!framing.success) {
+  const parsed = imagePlacementSchema.safeParse(placement);
+  if (!parsed.success) {
     return { success: false, error: "Ese encuadre no es válido." };
   }
 
+  const { field } = parsed.data;
   const current = await getSiteSettings();
   const columnKey = field === "cover" ? "coverImageUrl" : "aboutImageUrl";
 
@@ -111,7 +108,7 @@ export async function uploadSiteSettingsImageAction(
 
   await updateSiteSettings({
     [columnKey]: blob.url,
-    ...(field === "cover" && framingToColumns(framing.data)),
+    ...placementToColumns(parsed.data),
   });
 
   const previousUrl = current?.[columnKey];
