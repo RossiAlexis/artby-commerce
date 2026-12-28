@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { loadArtworksAction } from "@/app/actions/gallery";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getArtworks, type ArtworkListItem } from "@/lib/db/artworks";
+import type { ArtworkListItem } from "@/lib/db/artworks";
 import { cn, formatPrice } from "@/lib/utils";
 
 const FILTERS = [
@@ -40,7 +41,7 @@ export function Gallery({
   function handleLoadMore() {
     startTransition(async () => {
       const nextPage = page + 1;
-      const result = await getArtworks(filter, { page: nextPage });
+      const result = await loadArtworksAction(filter, nextPage);
       setArtworks((current) => [...current, ...result.artworks]);
       setHasMore(result.hasMore);
       setPage(nextPage);

@@ -1,5 +1,15 @@
-"use server";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+} from "drizzle-orm";
+import { publicArtworkColumns } from "./artworks";
 import { ArtworkUnavailableError } from "./cart-errors";
 import { db } from "./client";
 import { artworkPhotos, artworks, cartItems, carts } from "./schema";
@@ -30,6 +40,7 @@ export async function addToCart(cartId: string, artworkId: number) {
         and(
           eq(artworks.id, artworkId),
           eq(artworks.sold, false),
+          eq(artworks.visible, true),
           or(
             isNull(artworks.reservedUntil),
             lt(artworks.reservedUntil, now),
@@ -42,6 +53,14 @@ export async function addToCart(cartId: string, artworkId: number) {
     if (!reserved) {
       throw new ArtworkUnavailableError();
     }
+
+    // Any other Cart still listing it lost its Reservation. Left behind, the
+    // row would block that Cart's whole checkout.
+    await tx
+      .delete(cartItems)
+      .where(
+        and(eq(cartItems.artworkId, artworkId), ne(cartItems.cartId, cartId)),
+      );
 
     await tx
       .insert(cartItems)
@@ -106,9 +125,10 @@ export async function getCart(cartId: string) {
     orderBy: asc(cartItems.id),
     with: {
       artwork: {
+        columns: publicArtworkColumns,
         with: {
           photos: {
-            where: eq(artworkPhotos.position, 0),
+            orderBy: asc(artworkPhotos.position),
             limit: 1,
           },
         },

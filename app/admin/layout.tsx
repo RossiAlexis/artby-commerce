@@ -10,6 +10,8 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Not enough on its own: a crafted request can render a page without its
+  // layout, so every admin page repeats this check.
   await requireAdminPage("/admin/artworks");
 
   async function handleSignOut() {

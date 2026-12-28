@@ -16,7 +16,11 @@ export async function signUpCustomer(
 ): Promise<SignUpCustomerResult> {
   const parsed = signUpCustomerSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Invalid email or password." };
+    return {
+      success: false,
+      error:
+        "Ingresá un correo válido y una contraseña de al menos 8 caracteres.",
+    };
   }
   const { name, email, password } = parsed.data;
 
@@ -24,7 +28,7 @@ export async function signUpCustomer(
   if (!user) {
     return {
       success: false,
-      error: "An account with that email already exists.",
+      error: "Ya existe una cuenta con ese correo.",
     };
   }
 

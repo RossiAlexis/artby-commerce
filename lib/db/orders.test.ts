@@ -325,3 +325,47 @@ describe("getOrderById", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("checkoutCart edge cases", () => {
+  const buyer = {
+    customerName: "Jane Doe",
+    customerEmail: "jane@example.com",
+    shippingCity: "Toronto",
+    shippingCountry: "Canadá",
+    shippingAddress: "1 Main St",
+    isGift: false,
+  };
+
+  it("completes the Order even when no admin address is configured", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "");
+    try {
+      const artwork = await insertArtwork();
+      const cart = await insertCart();
+      await addToCart(cart.id, artwork.id);
+
+      const order = await checkoutCart({ cartId: cart.id, ...buyer });
+
+      expect(order.items.map(({ id }) => id)).toEqual([artwork.id]);
+      expect(sendMock).toHaveBeenCalledWith(
+        expect.objectContaining({ to: buyer.customerEmail }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("refuses an Artwork hidden after it was added to the Cart", async () => {
+    const artwork = await insertArtwork();
+    const cart = await insertCart();
+    await addToCart(cart.id, artwork.id);
+    await db
+      .update(artworks)
+      .set({ visible: false })
+      .where(eq(artworks.id, artwork.id));
+
+    await expect(checkoutCart({ cartId: cart.id, ...buyer })).rejects.toThrow(
+      ReservationExpiredError,
+    );
+    expect((await getArtworkRow(artwork.id)).sold).toBe(false);
+  });
+});

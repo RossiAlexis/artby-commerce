@@ -72,7 +72,9 @@ function CartIcon({
 export function CartDrawer({
   cart,
   shipping,
+  postPurchaseMessage,
 }: {
+  postPurchaseMessage?: string | null;
   cart: Cart;
   shipping?: ShippingPolicy | null;
 }) {
@@ -156,6 +158,9 @@ export function CartDrawer({
           <p className="text-muted-foreground text-sm">
             Te enviamos un correo de confirmación con el resumen de tu Orden.
           </p>
+          {postPurchaseMessage && (
+            <p className="text-sm whitespace-pre-line">{postPurchaseMessage}</p>
+          )}
         </div>
       )}
 

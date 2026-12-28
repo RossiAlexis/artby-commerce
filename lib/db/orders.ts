@@ -1,8 +1,8 @@
-"use server";
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { sendEmail } from "@/lib/email/send";
 import { OrderConfirmationEmail } from "@/lib/email/templates/order-confirmation";
 import { OrderNotificationEmail } from "@/lib/email/templates/order-notification";
+import { publicArtworkColumns } from "./artworks";
 import { db } from "./client";
 import {
   artworkPhotos,
@@ -71,6 +71,7 @@ export async function checkoutCart({
         and(
           inArray(artworks.id, artworkIds),
           eq(artworks.sold, false),
+          eq(artworks.visible, true),
           eq(artworks.reservedByCartId, cartId),
           gt(artworks.reservedUntil, now),
         ),
@@ -124,7 +125,6 @@ export async function checkoutCart({
   // The Order itself already committed above — a failed confirmation or
   // notification email (e.g. a provider outage) must never turn an
   // otherwise-successful purchase into a checkout error for the Customer.
-  const adminEmail = await getAdminNotificationEmail();
   await Promise.all([
     sendEmail({
       to: order.customerEmail,
@@ -133,16 +133,20 @@ export async function checkoutCart({
     }).catch((error) => {
       console.error(`Order #${order.id} confirmation email failed:`, error);
     }),
-    sendEmail({
-      to: adminEmail,
-      subject: `Nueva Orden #${order.id}`,
-      template: OrderNotificationEmail({ order }),
-    }).catch((error) => {
-      console.error(
-        `Order #${order.id} admin notification email failed:`,
-        error,
-      );
-    }),
+    getAdminNotificationEmail()
+      .then((adminEmail) =>
+        sendEmail({
+          to: adminEmail,
+          subject: `Nueva Orden #${order.id}`,
+          template: OrderNotificationEmail({ order }),
+        }),
+      )
+      .catch((error) => {
+        console.error(
+          `Order #${order.id} admin notification email failed:`,
+          error,
+        );
+      }),
   ]);
 
   return order;
@@ -154,9 +158,10 @@ const orderWithItems = {
   items: {
     with: {
       artwork: {
+        columns: publicArtworkColumns,
         with: {
           photos: {
-            where: eq(artworkPhotos.position, 0),
+            orderBy: asc(artworkPhotos.position),
             limit: 1,
           },
         },

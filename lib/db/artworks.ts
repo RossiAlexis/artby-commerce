@@ -1,18 +1,25 @@
-"use server";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { artworkPhotos, artworks } from "./schema";
 import { resolveArtworksFilter } from "./artworks-filter";
 import { resolvePage, resolvePageSize } from "./artworks-pagination";
 
+// A Cart id is the only credential its owner has (it lives in their cookie),
+// so nothing that reaches a browser may include who holds a Reservation.
+export const publicArtworkColumns = {
+  reservedByCartId: false,
+  reservedUntil: false,
+} as const;
+
 export async function getFeaturedArtworks(limit = 4) {
   return db.query.artworks.findMany({
+    columns: publicArtworkColumns,
     where: and(eq(artworks.featured, true), eq(artworks.visible, true)),
     orderBy: desc(artworks.featuredAt),
     limit,
     with: {
       photos: {
-        where: eq(artworkPhotos.position, 0),
+        orderBy: asc(artworkPhotos.position),
         limit: 1,
       },
     },
@@ -35,13 +42,14 @@ export async function getArtworks(
   if (resolvedFilter === "sold") conditions.push(eq(artworks.sold, true));
 
   const items = await db.query.artworks.findMany({
+    columns: publicArtworkColumns,
     where: and(...conditions),
     orderBy: desc(artworks.id),
     limit: pageSize + 1,
     offset: (page - 1) * pageSize,
     with: {
       photos: {
-        where: eq(artworkPhotos.position, 0),
+        orderBy: asc(artworkPhotos.position),
         limit: 1,
       },
     },
@@ -59,6 +67,7 @@ export type ArtworkListItem = Awaited<
 
 export async function getArtworkById(id: number) {
   return db.query.artworks.findFirst({
+    columns: publicArtworkColumns,
     where: and(eq(artworks.id, id), eq(artworks.visible, true)),
     with: {
       photos: {

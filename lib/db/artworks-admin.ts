@@ -1,4 +1,3 @@
-"use server";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "./client";
 import { artworkPhotos, artworks, orderItems } from "./schema";

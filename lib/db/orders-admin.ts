@@ -1,4 +1,3 @@
-"use server";
 import { count, desc, eq } from "drizzle-orm";
 import { requireAdminAction } from "@/lib/auth/require-admin";
 import { db } from "./client";

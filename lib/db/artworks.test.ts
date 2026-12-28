@@ -247,3 +247,48 @@ describe("getArtworkById", () => {
     expect(result).toBeUndefined();
   });
 });
+
+describe("what the public queries return", () => {
+  it("uses the next photo as the cover when the first one was deleted", async () => {
+    const artwork = await insertArtwork({
+      featured: true,
+      featuredAt: new Date("2100-01-01"),
+    });
+    await db.insert(artworkPhotos).values([
+      { artworkId: artwork.id, url: "https://example.com/c.jpg", position: 2 },
+      { artworkId: artwork.id, url: "https://example.com/b.jpg", position: 1 },
+    ]);
+
+    const listed = (await getArtworks("all")).artworks.find(
+      ({ id }) => id === artwork.id,
+    );
+    const featured = (await getFeaturedArtworks()).find(
+      ({ id }) => id === artwork.id,
+    );
+
+    expect(listed?.photos.map(({ url }) => url)).toEqual([
+      "https://example.com/b.jpg",
+    ]);
+    expect(featured?.photos.map(({ url }) => url)).toEqual([
+      "https://example.com/b.jpg",
+    ]);
+  });
+
+  it("never exposes which Cart holds a Reservation", async () => {
+    const artwork = await insertArtwork({
+      featured: true,
+      featuredAt: new Date("2100-01-02"),
+    });
+
+    const results = [
+      await getArtworkById(artwork.id),
+      (await getArtworks("all")).artworks[0],
+      (await getFeaturedArtworks())[0],
+    ];
+
+    for (const result of results) {
+      expect(result).toBeDefined();
+      expect(result).not.toHaveProperty("reservedByCartId");
+    }
+  });
+});
