@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ARTWORK } from "./fixtures/constants";
 import { signInAsAdmin } from "./fixtures/auth";
 
@@ -178,6 +178,37 @@ test("the published cover can be reframed without uploading it again", async ({
     "scale",
     "1.5",
   );
+});
+
+test("the hero has the shape of its preview on every common screen", async ({
+  page,
+}) => {
+  const shape = (locator: Locator) =>
+    locator.evaluate((element) => element.clientWidth / element.clientHeight);
+
+  await page.goto("/admin/site-settings");
+  await page.getByRole("button", { name: "Ajustar encuadre" }).first().click();
+  const preview = (name: string) =>
+    page.getByRole("dialog").getByRole("application", { name });
+  const computer = await shape(preview("computadora"));
+  const phone = await shape(preview("celular"));
+
+  await page.goto("/");
+  const hero = page.getByAltText("Vero Miller pintando").locator("..");
+  for (const [width, height, expected] of [
+    [375, 667, phone],
+    [390, 844, phone],
+    [430, 932, phone],
+    [1024, 768, computer],
+    [1280, 720, computer],
+    [1440, 780, computer],
+    [1900, 930, computer],
+    [2560, 1300, computer],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const actual = await shape(hero);
+    expect(actual / expected, `${width}x${height}`).toBeCloseTo(1, 1.5);
+  }
 });
 
 test("the about photo is framed before it is published, then reframed", async ({
