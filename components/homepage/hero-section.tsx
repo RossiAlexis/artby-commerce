@@ -11,12 +11,6 @@ type HeroSectionProps = {
   heroTagline: string;
 };
 
-// On a tall screen the 75vh height decides the scale, so a 16:9 image is drawn
-// about 135vh wide, not 100vw.
-function drawnWidth(zoom: number) {
-  return `max(${Math.round(100 * zoom)}vw, ${Math.round(135 * zoom)}vh)`;
-}
-
 function visibleWhen(onMobile: boolean, onDesktop: boolean) {
   return `${onMobile ? "block" : "hidden"} ${onDesktop ? "md:block" : "md:hidden"}`;
 }
@@ -37,7 +31,10 @@ export function HeroSection({
 
   return (
     <div className="bg-background w-full">
-      <div className="relative h-[75vh] w-full overflow-hidden">
+      {/* Same shapes as the previews in CoverFramingDialog, so the admin sees the
+          crop visitors get. Capped so the tagline stays on a very wide or short
+          screen; 2.3rem is the announcement bar. */}
+      <div className="relative aspect-[390/633] max-h-[calc(100vh-2.3rem)] w-full overflow-hidden md:aspect-[1440/675]">
         <Image
           src={coverImageUrl}
           alt="Vero Miller pintando"
@@ -45,7 +42,8 @@ export function HeroSection({
           priority
           className="origin-(--cover-position) scale-(--cover-zoom) object-cover object-(--cover-position) md:origin-(--cover-position-md) md:scale-(--cover-zoom-md) md:object-(--cover-position-md)"
           style={framingVariables}
-          sizes={`(min-width: 768px) ${drawnWidth(desktop.zoom)}, ${drawnWidth(mobile.zoom)}`}
+          // A 16:9 photo filling the tall phone shape is drawn 289vw wide.
+          sizes={`(min-width: 768px) ${Math.round(100 * desktop.zoom)}vw, ${Math.round(289 * mobile.zoom)}vw`}
         />
         <CoverScrim
           topClassName={visibleWhen(fade.mobile.top, fade.desktop.top)}
