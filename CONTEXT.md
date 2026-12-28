@@ -40,7 +40,7 @@ An email address submitted through the homepage's "lista VIP" signup, for future
 _Avoid_: Lead, contact (contact is reserved for the Contact page's one-off message, which isn't stored at all)
 
 **Site Settings**:
-The singleton set of public-homepage content the admin curates, separate from individual Artwork listings: the cover image, a hero tagline, an optional announcement-bar message, the Featured picks, an "about the artist" block (image + title + description), an optional post-purchase message shown on the order-confirmation page, social media links, and contact info. The same row also stores the operational **Ajustes** fields (notification email, shipping origin, shipping-insurance and free-shipping-over-USD-500 toggles, and primary language).
+The singleton set of public-homepage content the admin curates, separate from individual Artwork listings: the cover image, a hero tagline, an optional announcement-bar message, the Featured picks, an "about the artist" block (image + title + description), an optional post-purchase message shown on the order-confirmation page, social media links, and contact info. The same row also stores the operational **Ajustes** fields (notification email, shipping origin, shipping-insurance and free-shipping-over-USD-500 toggles, and primary language). The Ajustes page also lets the admin change their password, which ends every other admin session.
 _Avoid_: Dashboard (reserve "Dashboard"/"Admin" for the private area as a whole, which also includes Artwork catalog management and the Order list — Site Settings is just the homepage-curation part of it)
 
 ## Example dialogue

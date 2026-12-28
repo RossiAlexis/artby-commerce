@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FULL_FADE } from "@/lib/cover-fade";
 import { framingFromColumns } from "@/lib/cover-framing";
 import type { SiteSettings } from "@/lib/db/site-settings";
+import { keepFields } from "@/lib/keep-fields";
 
 export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
   const router = useRouter();
@@ -46,7 +47,10 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
   }
 
   return (
-    <form action={handleSubmit} className="flex max-w-[760px] flex-col gap-8">
+    <form
+      onSubmit={keepFields(handleSubmit)}
+      className="flex max-w-[760px] flex-col gap-8"
+    >
       <section className="flex flex-col gap-6">
         <SectionHeading>Portada</SectionHeading>
         <Field

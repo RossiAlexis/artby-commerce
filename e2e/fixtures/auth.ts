@@ -18,10 +18,13 @@ async function signInWithCredentials(
   await page.getByRole("button", { name: "Sign in with Credentials" }).click();
 }
 
-export async function signInAsAdmin(page: Page) {
+export async function signInAsAdmin(
+  page: Page,
+  { email = ADMIN_EMAIL, password = ADMIN_PASSWORD } = {},
+) {
   await signInWithCredentials(page, {
-    email: ADMIN_EMAIL,
-    password: ADMIN_PASSWORD,
+    email,
+    password,
     callbackUrl: "/admin/artworks",
   });
   await page.waitForURL("**/admin/**");

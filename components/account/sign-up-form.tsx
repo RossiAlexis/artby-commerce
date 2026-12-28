@@ -8,6 +8,7 @@ import { signUpCustomer } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { keepFields } from "@/lib/keep-fields";
 
 export function SignUpForm() {
   const router = useRouter();
@@ -59,7 +60,10 @@ export function SignUpForm() {
         Creá tu cuenta para ver el historial de tus pedidos.
       </p>
 
-      <form action={handleSubmit} className="flex flex-col gap-3.5">
+      <form
+        onSubmit={keepFields(handleSubmit)}
+        className="flex flex-col gap-3.5"
+      >
         <div className="flex flex-col gap-1.5">
           <Label
             htmlFor="name"

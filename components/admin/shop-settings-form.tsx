@@ -6,6 +6,7 @@ import {
   updateShopSettingsAction,
   type ShopSettingsInput,
 } from "@/app/actions/admin-shop-settings";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -257,17 +258,6 @@ export function ShopSettingsForm({ initial }: { initial: ShopSettingsInput }) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-primary text-[11px] font-semibold tracking-[1.2px] uppercase">
-        {children}
-      </p>
-      <div className="bg-border h-px w-full" />
-    </div>
   );
 }
 

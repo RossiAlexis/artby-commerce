@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { subscribeAction } from "@/app/actions/subscribe";
+import { keepFields } from "@/lib/keep-fields";
 
 export function VipListSection() {
   const [isPending, startTransition] = useTransition();
@@ -42,7 +43,7 @@ export function VipListSection() {
           </p>
         ) : (
           <form
-            action={handleSubmit}
+            onSubmit={keepFields(handleSubmit)}
             className="flex w-full flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <input

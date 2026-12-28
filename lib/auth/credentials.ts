@@ -19,5 +19,6 @@ export async function verifyCredentials({
     email: user.email,
     name: user.name,
     isAdmin: user.isAdmin,
+    sessionVersion: user.sessionVersion,
   };
 }
