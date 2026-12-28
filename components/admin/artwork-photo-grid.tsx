@@ -10,6 +10,8 @@ import {
 } from "@/app/actions/admin-artworks";
 import { PhotoTile } from "@/components/admin/artwork-photo-tile";
 import { MAX_ARTWORK_PHOTOS as MAX_PHOTOS } from "@/lib/db/artwork-constants";
+import { shrinkAndUpload } from "@/lib/images/shrink-image";
+import { IMAGE_ACCEPT } from "@/lib/images/upload-limits";
 
 type Photo = { id: number; url: string; position: number };
 
@@ -39,14 +41,14 @@ export function ArtworkPhotoGrid({
     setError(null);
     setIsUploading(true);
     startTransition(async () => {
-      for (const file of files) {
-        if (photos.length >= MAX_PHOTOS) {
+      for (const [index, file] of files.entries()) {
+        if (photos.length + index >= MAX_PHOTOS) {
           setError(`Una obra puede tener hasta ${MAX_PHOTOS} fotos.`);
           break;
         }
-        const formData = new FormData();
-        formData.set("file", file);
-        const result = await uploadArtworkPhotoAction(artworkId, formData);
+        const result = await shrinkAndUpload(file, (formData) =>
+          uploadArtworkPhotoAction(artworkId, formData),
+        );
         if (!result.success) {
           setError(result.error);
           break;
@@ -143,7 +145,7 @@ export function ArtworkPhotoGrid({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_ACCEPT}
         multiple
         className="hidden"
         onChange={handleFileChange}

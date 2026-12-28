@@ -30,7 +30,7 @@ export function ArtworkCreateButton({
           <span className="mt-2 text-base text-[#7c756f]">Agregar obra</span>
         </button>
       )}
-      <ArtworkFormModal mode="create" open={open} onOpenChange={setOpen} />
+      {open && <ArtworkFormModal mode="create" open onOpenChange={setOpen} />}
     </>
   );
 }

@@ -96,12 +96,14 @@ export function ArtworkCard({ artwork }: { artwork: AdminArtworkListItem }) {
           />
         </div>
       </div>
-      <ArtworkFormModal
-        mode="edit"
-        artwork={artwork}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-      />
+      {editOpen && (
+        <ArtworkFormModal
+          mode="edit"
+          artwork={artwork}
+          open
+          onOpenChange={setEditOpen}
+        />
+      )}
     </div>
   );
 }

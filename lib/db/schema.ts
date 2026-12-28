@@ -69,6 +69,10 @@ export const artworkPhotosRelations = relations(artworkPhotos, ({ one }) => ({
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),
   coverImageUrl: text("cover_image_url").notNull(),
+  // Which point of the cover stays in view when the hero crops it, as
+  // percentages from the left and top.
+  coverFocusX: integer("cover_focus_x").notNull().default(50),
+  coverFocusY: integer("cover_focus_y").notNull().default(50),
   heroTagline: text("hero_tagline").notNull(),
   // Shown in the site's top announcement bar. Nullable — the bar is hidden
   // entirely when unset, unlike the other homepage copy fields.

@@ -7,15 +7,19 @@ import {
   type SiteSettingsImageField,
 } from "@/app/actions/admin-site-settings";
 import { Button } from "@/components/ui/button";
+import { shrinkAndUpload } from "@/lib/images/shrink-image";
+import { IMAGE_ACCEPT } from "@/lib/images/upload-limits";
 
 export function SiteSettingsImageUpload({
   field,
-  imageUrl,
+  preview,
   changeLabel,
+  onUploaded,
 }: {
   field: SiteSettingsImageField;
-  imageUrl: string;
+  preview: React.ReactNode;
   changeLabel: string;
+  onUploaded?: () => void;
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,26 +35,22 @@ export function SiteSettingsImageUpload({
     setError(null);
     setIsUploading(true);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("file", file);
-      const result = await uploadSiteSettingsImageAction(field, formData);
+      const result = await shrinkAndUpload(file, (formData) =>
+        uploadSiteSettingsImageAction(field, formData),
+      );
       setIsUploading(false);
       if (!result.success) {
         setError(result.error);
         return;
       }
+      onUploaded?.();
       router.refresh();
     });
   }
 
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- admin-only preview of an already-uploaded Blob URL, not worth next/image's optimization pipeline */}
-      <img
-        src={imageUrl}
-        alt=""
-        className="h-[186px] w-full shrink-0 border border-[#e2d8ce] object-cover sm:h-[104px] sm:w-[186px]"
-      />
+      {preview}
       <div className="flex flex-col items-start gap-2">
         <Button
           type="button"
@@ -65,7 +65,7 @@ export function SiteSettingsImageUpload({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           className="hidden"
           onChange={handleFileChange}
         />
