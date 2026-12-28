@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import type { Cart } from "@/lib/db/cart";
+import { keepFields } from "@/lib/keep-fields";
 import { shippingCheckoutNote } from "@/lib/shop-settings";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -116,11 +117,7 @@ export function CartDrawer({
     }
   }
 
-  // Not the form's `action`: React would clear the fields after it runs, even
-  // when the checkout is refused.
-  function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+  function handleCheckoutSubmit(formData: FormData) {
     setCheckoutError(null);
     startCheckout(async () => {
       const result = await checkoutAction({
@@ -246,7 +243,7 @@ export function CartDrawer({
 
       {view === "checkout" && (
         <form
-          onSubmit={handleCheckoutSubmit}
+          onSubmit={keepFields(handleCheckoutSubmit)}
           className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5"
         >
           <div className="flex flex-col gap-4">

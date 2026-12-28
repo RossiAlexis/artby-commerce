@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdminArtworkListItem } from "@/lib/db/artworks-admin";
 import { shrinkAndUpload } from "@/lib/images/shrink-image";
+import { keepFields } from "@/lib/keep-fields";
 
 const fieldClass =
   "h-10 rounded-[4px] border border-[#e2d8ce] px-3 text-[16px] text-[#1c1917] outline-none focus:border-primary";
@@ -151,7 +152,7 @@ export function ArtworkFormModal({ mode, artwork, open, onOpenChange }: Props) {
         </div>
 
         <form
-          action={handleSubmit}
+          onSubmit={keepFields(handleSubmit)}
           className="flex flex-1 flex-col overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto px-8 py-6">
