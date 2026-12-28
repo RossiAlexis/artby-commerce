@@ -44,10 +44,12 @@ test.describe("artwork detail", () => {
     await expect(
       page.getByRole("heading", { name: ARTWORK.display.title }),
     ).toBeVisible();
-    await expect(page.getByText("Acrílico sobre lienzo")).toBeVisible();
+    await expect(
+      page.getByText("Acrílico sobre lienzo", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Dimensiones")).toBeVisible();
-    await expect(page.getByText("40 × 50 cm")).toBeVisible();
-    await expect(page.getByText("2024")).toBeVisible();
+    await expect(page.getByText("40 × 50 cm").first()).toBeVisible();
+    await expect(page.getByText("2024", { exact: true })).toBeVisible();
     await expect(page.getByRole("img").first()).toBeVisible();
   });
 
@@ -57,7 +59,7 @@ test.describe("artwork detail", () => {
     await page.goto("/galeria?status=sold");
     await page.getByText(ARTWORK.sold.title).click();
 
-    await expect(page.getByText("Vendida")).toBeVisible();
+    await expect(page.getByText("Vendida", { exact: true })).toBeVisible();
     await expect(
       page.getByText("Esta obra ya encontró su hogar."),
     ).toBeVisible();

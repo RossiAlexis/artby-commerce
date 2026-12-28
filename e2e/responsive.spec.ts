@@ -46,14 +46,16 @@ test("the artwork edit modal renders full-bleed on mobile", async ({
     .click();
 
   const dialog = page.locator('[data-slot="dialog-content"]');
-  const box = await dialog.boundingBox();
   const viewport = page.viewportSize();
-  expect(box).not.toBeNull();
   expect(viewport).not.toBeNull();
   // >= 95%, not exact — a hairline ring/border legitimately shaves a few CSS
   // px off the measured box even when the modal is genuinely full-bleed.
-  expect(box!.width).toBeGreaterThan(viewport!.width * 0.95);
-  expect(box!.x).toBeLessThanOrEqual(2);
+  // Retried because the box is smaller while the open animation runs.
+  await expect(async () => {
+    const box = await dialog.boundingBox();
+    expect(box!.width).toBeGreaterThan(viewport!.width * 0.95);
+    expect(box!.x).toBeLessThanOrEqual(2);
+  }).toPass({ timeout: 5_000 });
 });
 
 test("the public site's mobile nav still opens", async ({ page, isMobile }) => {
