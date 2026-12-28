@@ -27,7 +27,8 @@ export function AboutFramingDialog({
       <div className="w-60 self-center justify-self-center">
         <PhotoFrame
           label="Computadora y celular"
-          className="aspect-[420/480] w-full rounded-l-none rounded-r-[28px]"
+          shape={420 / 480}
+          className="rounded-l-none rounded-r-[28px]"
           imageUrl={imageUrl}
           framing={framing}
           onChange={setFraming}
