@@ -1,9 +1,10 @@
+import { setTimeout } from "node:timers/promises";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { addToCart, getCart, removeFromCart } from "./cart";
 import { ArtworkUnavailableError } from "./cart-errors";
 import { db } from "./client";
-import { artworks, carts } from "./schema";
+import { artworks, cartItems, carts } from "./schema";
 
 async function insertArtwork(
   overrides: Partial<typeof artworks.$inferInsert> = {},
@@ -181,6 +182,34 @@ describe("getCart", () => {
     expect(row.sold).toBe(false);
     expect(row.reservedUntil).toBeNull();
     expect(row.reservedByCartId).toBeNull();
+  });
+
+  it("never lists an expired Artwork while another visitor's read is releasing it", async () => {
+    const artwork = await insertArtwork();
+    const cart = await insertCart();
+    await addToCart(cart.id, artwork.id);
+    await db
+      .update(artworks)
+      .set({ reservedUntil: new Date(Date.now() - 1000) })
+      .where(eq(artworks.id, artwork.id));
+
+    // Holding the cart row stalls the first read halfway through its release.
+    const reads = await db.transaction(async (tx) => {
+      await tx
+        .select()
+        .from(cartItems)
+        .where(eq(cartItems.artworkId, artwork.id))
+        .for("update");
+      const first = getCart(cart.id);
+      await setTimeout(200);
+      const second = getCart(cart.id);
+      await setTimeout(200);
+      return [first, second];
+    });
+
+    for (const { items } of await Promise.all(reads)) {
+      expect(items).toEqual([]);
+    }
   });
 });
 

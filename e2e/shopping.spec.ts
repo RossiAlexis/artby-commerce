@@ -38,6 +38,45 @@ test("an Artwork in one visitor's cart cannot be taken by another until it is re
   await other.context().close();
 });
 
+test("a refused checkout keeps what the buyer typed", async ({
+  page,
+  context,
+}) => {
+  const { title } = ARTWORK.refusedCheckout;
+  await openArtwork(page, title);
+  await page.getByRole("button", { name: "Comprar" }).click();
+
+  const checkout = page.getByRole("dialog");
+  const typed = {
+    "#checkout-name": "Compradora E2E",
+    "#checkout-email": "refused-e2e@example.com",
+    "#checkout-city": "Rosario",
+    "#checkout-country": "Argentina",
+    "#checkout-address": "Calle 1",
+    "#checkout-gift-recipient": "Lucía",
+    "#checkout-gift-message": "Feliz cumpleaños",
+  };
+  await checkout.getByText("Es un regalo").click();
+  for (const [field, value] of Object.entries(typed)) {
+    await checkout.locator(field).fill(value);
+  }
+
+  // The same visitor empties the cart in another tab.
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+  await otherTab.getByRole("button", { name: /^Carrito/ }).click();
+  await otherTab
+    .getByRole("button", { name: `Quitar ${title} del carrito` })
+    .click();
+  await expect(otherTab.getByText("Tu carrito está vacío.")).toBeVisible();
+
+  await checkout.getByRole("button", { name: "Confirmar compra" }).click();
+  await expect(checkout.getByText("Tu carrito está vacío.")).toBeVisible();
+  for (const [field, value] of Object.entries(typed)) {
+    await expect(checkout.locator(field)).toHaveValue(value);
+  }
+});
+
 test("a gift purchase reaches the admin, who ships, delivers and archives it", async ({
   page,
 }) => {

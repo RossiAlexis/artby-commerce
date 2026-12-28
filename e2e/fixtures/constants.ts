@@ -62,6 +62,11 @@ export const ARTWORK = {
     title: "Flores de Regalo E2E",
     priceCents: 52_000,
   },
+  /** Exclusive to shopping.spec.ts's refused checkout test. Never bought. */
+  refusedCheckout: {
+    title: "Siesta Perdida E2E",
+    priceCents: 38_000,
+  },
   /** Exclusive to responsive.spec.ts's purchase on a phone. */
   phoneCheckout: {
     title: "Luna de Bolsillo E2E",

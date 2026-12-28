@@ -70,21 +70,20 @@ export async function addToCart(cartId: string, artworkId: number) {
 }
 
 export async function removeFromCart(cartId: string, artworkId: number) {
+  // Artwork first, then its cart row: the same order as every other writer, so
+  // two of them can't deadlock.
   await db.transaction(async (tx) => {
-    const deleted = await tx
-      .delete(cartItems)
-      .where(
-        and(eq(cartItems.cartId, cartId), eq(cartItems.artworkId, artworkId)),
-      )
-      .returning({ id: cartItems.id });
-
-    if (deleted.length === 0) return;
-
     await tx
       .update(artworks)
       .set({ reservedUntil: null, reservedByCartId: null })
       .where(
         and(eq(artworks.id, artworkId), eq(artworks.reservedByCartId, cartId)),
+      );
+
+    await tx
+      .delete(cartItems)
+      .where(
+        and(eq(cartItems.cartId, cartId), eq(cartItems.artworkId, artworkId)),
       );
   });
 }
@@ -92,29 +91,29 @@ export async function removeFromCart(cartId: string, artworkId: number) {
 /**
  * Releases any Reservation whose expiry has passed, returning the Artwork to
  * Available (see ADR-0003 — cleanup happens lazily on read, not via a
- * scheduled job) and dropping it from whichever Cart was holding it.
+ * scheduled job) and dropping it from whichever Cart was holding it. One
+ * statement, so nobody can read or reserve the Artwork between the two.
  */
 async function releaseExpiredReservations() {
-  const now = new Date();
-  const expired = await db
-    .update(artworks)
-    .set({ reservedUntil: null, reservedByCartId: null })
-    .where(
-      and(
-        isNotNull(artworks.reservedByCartId),
-        lt(artworks.reservedUntil, now),
-      ),
-    )
-    .returning({ id: artworks.id });
-
-  if (expired.length === 0) return;
-
-  await db.delete(cartItems).where(
-    inArray(
-      cartItems.artworkId,
-      expired.map((artwork) => artwork.id),
-    ),
+  const expired = db.$with("expired").as(
+    db
+      .update(artworks)
+      .set({ reservedUntil: null, reservedByCartId: null })
+      .where(
+        and(
+          isNotNull(artworks.reservedByCartId),
+          lt(artworks.reservedUntil, new Date()),
+        ),
+      )
+      .returning({ id: artworks.id }),
   );
+
+  await db
+    .with(expired)
+    .delete(cartItems)
+    .where(
+      inArray(cartItems.artworkId, db.select({ id: expired.id }).from(expired)),
+    );
 }
 
 export async function getCart(cartId: string) {

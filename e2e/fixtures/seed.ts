@@ -121,6 +121,7 @@ export async function seedTestData(databaseUrl: string) {
   await insertArtwork(ARTWORK.contested, 3);
   await insertArtwork(ARTWORK.giftCheckout, 0);
   await insertArtwork(ARTWORK.phoneCheckout, 1);
+  await insertArtwork(ARTWORK.refusedCheckout, 2);
 
   async function insertOrderFor(
     artworkId: number,
